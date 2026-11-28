@@ -1,12 +1,11 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { Row, Col, Typography, Flex, Spin } from "antd";
-import { CalendarOutlined } from "@ant-design/icons";
+import { Row, Col, Typography, Flex, Spin, Grid } from "antd";
 import dayjs from "dayjs";
 import api from "../services/api";
 import { T } from "../constants";
 import { groupPublicSessions, parseMonthKey } from "../utils/formatters";
 import ScheduleFilterBar from "../components/schedule/ScheduleFilterBar";
-import CourseSelectModal from "../components/schedule/CourseSelectModal";
+import CourseCardGrid from "../components/schedule/CourseCardGrid";
 import CustomerSessionCard from "../components/schedule/CustomerSessionCard";
 import ContactModal from "../components/schedule/ContactModal";
 import FloatingContactWidget from "../components/schedule/FloatingContactWidget";
@@ -14,20 +13,27 @@ import FloatingContactWidget from "../components/schedule/FloatingContactWidget"
 const { Title, Text } = Typography;
 
 export default function CustomerSchedulePage() {
+  const screens = Grid.useBreakpoint();
+  const isMobile = !screens.sm;
+
   // Khởi tạo từ cache (SWR) nếu đã có dữ liệu trước đó giúp hiển thị tức thì 0ms
   const [sessions, setSessions] = useState(
     () => api.getCached("/sessions?isPublic=true")?.data ?? [],
+  );
+  const [publicCampaigns, setPublicCampaigns] = useState(
+    () => api.getCached("/campaigns?isPublic=true")?.data ?? [],
   );
   const [contactLinks, setContactLinks] = useState(
     () => api.getCached("/settings/contact_links")?.data?.value ?? null,
   );
   const [loading, setLoading] = useState(
-    () => !api.getCached("/sessions?isPublic=true"),
+    () =>
+      !api.getCached("/sessions?isPublic=true") &&
+      !api.getCached("/campaigns?isPublic=true"),
   );
 
-  // Khi mới vào web: selectedCampaignId = null để hiện nút mời chọn khóa học ở giữa màn hình
+  // Khi mới vào web: selectedCampaignId = null để hiển thị sẵn danh sách khóa học kèm thumbnail
   const [selectedCampaignId, setSelectedCampaignId] = useState(null);
-  const [courseModalOpen, setCourseModalOpen] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(null);
   const [filterDate, setFilterDate] = useState(null);
   const [registerSession, setRegisterSession] = useState(null);
@@ -37,13 +43,15 @@ export default function CustomerSchedulePage() {
     let ignore = false;
     Promise.all([
       api.fetchCached("/sessions?isPublic=true"),
+      api.fetchCached("/campaigns?isPublic=true").catch(() => ({ data: [] })),
       api
         .fetchCached("/settings/contact_links")
         .catch(() => ({ data: { value: {} } })),
     ])
-      .then(([sessionsRes, settingsRes]) => {
+      .then(([sessionsRes, campaignsRes, settingsRes]) => {
         if (ignore) return;
         setSessions(sessionsRes?.data ?? []);
+        setPublicCampaigns(campaignsRes?.data ?? []);
         setContactLinks(settingsRes?.data?.value ?? {});
       })
       .catch(() => {
@@ -59,11 +67,34 @@ export default function CustomerSchedulePage() {
   }, []);
 
   // ── Nhóm dữ liệu theo Khóa học & Tháng ─────────────────────────────────────
-  const grouped = useMemo(() => groupPublicSessions(sessions), [sessions]);
-  const campaignList = useMemo(
-    () => Object.values(grouped).map((g) => g.campaign),
-    [grouped],
-  );
+  const grouped = useMemo(() => {
+    const baseGroups = groupPublicSessions(sessions);
+    // Đảm bảo khóa học mới tạo (dù chưa có lớp học nào) vẫn hiện thẻ ngoài trang chủ
+    publicCampaigns.forEach((c) => {
+      if (!c || c.isHidden || !c._id) return;
+      if (!baseGroups[c._id]) {
+        baseGroups[c._id] = { campaign: c, months: {} };
+      } else {
+        baseGroups[c._id].campaign = {
+          ...baseGroups[c._id].campaign,
+          ...c,
+        };
+      }
+    });
+    return baseGroups;
+  }, [sessions, publicCampaigns]);
+
+  const campaignList = useMemo(() => {
+    if (publicCampaigns.length > 0) {
+      const visiblePublic = publicCampaigns.filter((c) => c && !c.isHidden);
+      const seen = new Set(visiblePublic.map((c) => c._id));
+      const extras = Object.values(grouped)
+        .map((g) => g.campaign)
+        .filter((c) => c && !seen.has(c._id));
+      return [...visiblePublic, ...extras];
+    }
+    return Object.values(grouped).map((g) => g.campaign);
+  }, [publicCampaigns, grouped]);
 
   const activeCampaignId = useMemo(() => {
     if (selectedCampaignId && grouped[selectedCampaignId])
@@ -78,7 +109,21 @@ export default function CustomerSchedulePage() {
 
   const monthList = useMemo(() => {
     if (!activeCampaignId || !grouped[activeCampaignId]) return [];
-    return Object.keys(grouped[activeCampaignId].months).sort();
+    const sessionMonths = Object.keys(grouped[activeCampaignId].months);
+    if (sessionMonths.length > 0) {
+      return sessionMonths.sort((a, b) => {
+        const [mA, yA] = String(a).split("/").map(Number);
+        const [mB, yB] = String(b).split("/").map(Number);
+        return yA !== yB ? yA - yB : mA - mB;
+      });
+    }
+    return [...(grouped[activeCampaignId].campaign?.months ?? [])].sort(
+      (a, b) => {
+        const [mA, yA] = String(a).split("/").map(Number);
+        const [mB, yB] = String(b).split("/").map(Number);
+        return yA !== yB ? yA - yB : mA - mB;
+      },
+    );
   }, [grouped, activeCampaignId]);
 
   const activeMonth = useMemo(() => {
@@ -134,6 +179,13 @@ export default function CustomerSchedulePage() {
     setSelectedCampaignId(id);
     setSelectedMonth(null);
     setFilterDate(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
+
+  const handleBackToCourses = useCallback(() => {
+    setSelectedCampaignId(null);
+    setSelectedMonth(null);
+    setFilterDate(null);
   }, []);
 
   const handleSelectMonth = useCallback((mk) => {
@@ -150,13 +202,29 @@ export default function CustomerSchedulePage() {
           '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif',
       }}
     >
-      {/* Page Header */}
+      {/* Page Header — Trên Mobile khi đang ở danh sách khóa học sẽ sticky giữ lại tiêu đề Lịch Học */}
       <div
         style={{
-          background: T.white,
-          borderBottom: `1px solid ${T.gray1}`,
-          padding: "48px 24px 36px",
+          background: isMobile && !activeCampaign ? `${T.white}f5` : T.white,
+          backdropFilter: isMobile && !activeCampaign ? "blur(14px)" : undefined,
+          WebkitBackdropFilter:
+            isMobile && !activeCampaign ? "blur(14px)" : undefined,
+          borderBottom:
+            isMobile && !activeCampaign ? "none" : `1px solid ${T.gray1}`,
+          height: isMobile && !activeCampaign ? 58 : undefined,
+          display: isMobile && !activeCampaign ? "flex" : "block",
+          alignItems: isMobile && !activeCampaign ? "center" : undefined,
+          justifyContent: isMobile && !activeCampaign ? "center" : undefined,
+          padding:
+            isMobile && !activeCampaign
+              ? "0 20px"
+              : isMobile
+                ? "18px 20px 14px"
+                : "44px 24px 32px",
           textAlign: "center",
+          position: isMobile && !activeCampaign ? "sticky" : "relative",
+          top: isMobile && !activeCampaign ? 0 : undefined,
+          zIndex: isMobile && !activeCampaign ? 20 : undefined,
         }}
       >
         <Title
@@ -165,31 +233,20 @@ export default function CustomerSchedulePage() {
             color: T.black,
             margin: 0,
             fontWeight: 700,
-            fontSize: "clamp(28px, 5vw, 48px)",
-            letterSpacing: -1.5,
-            lineHeight: 1.1,
+            fontSize: isMobile ? 28 : "clamp(32px, 5vw, 48px)",
+            letterSpacing: isMobile ? -1 : -1.5,
+            lineHeight: 1.15,
             fontFamily: "inherit",
           }}
         >
           Lịch Học
         </Title>
-        {/* <Text
-          style={{
-            color: T.gray3,
-            fontSize: 16,
-            display: "block",
-            marginTop: 10,
-          }}
-        >
-          Chọn khóa học và đăng ký lớp phù hợp với bạn
-        </Text> */}
       </div>
 
-      <div style={{ maxWidth: 1380, margin: "0 auto", padding: "0 20px 64px" }}>
+      <div style={{ maxWidth: 1240, margin: "0 auto", padding: "0 20px 64px" }}>
         <ScheduleFilterBar
           activeCampaign={activeCampaign}
-          campaignCount={campaignList.length}
-          onOpenCourseModal={() => setCourseModalOpen(true)}
+          onBackToCourses={handleBackToCourses}
           monthList={monthList}
           activeMonth={activeMonth}
           onSelectMonth={handleSelectMonth}
@@ -207,64 +264,12 @@ export default function CustomerSchedulePage() {
             <Spin size="large" />
           </Flex>
         ) : !activeCampaign ? (
-          /* Trạng thái khi mới vào trang (chưa chọn khóa học): Màn hình hướng dẫn tinh tế ở giữa */
-          <div
-            onClick={() => setCourseModalOpen(true)}
-            style={{
-              maxWidth: 460,
-              margin: "28px auto 0",
-              padding: "40px 28px",
-              borderRadius: 20,
-              background: "#FAFAFC",
-              border: `1px dashed ${T.gray2}`,
-              textAlign: "center",
-              cursor: "pointer",
-              transition: "all 0.25s ease",
-            }}
-            className="empty-course-prompt"
-          >
-            <div
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: 16,
-                background: "#F3E8FF",
-                color: "#7E22CE",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: 22,
-                marginBottom: 14,
-              }}
-            >
-              <CalendarOutlined />
-            </div>
-            <Title
-              level={5}
-              style={{
-                margin: "0 0 6px",
-                color: T.black,
-                fontWeight: 600,
-                fontSize: 16,
-              }}
-            >
-              Chưa chọn khóa học
-            </Title>
-            <Text
-              style={{
-                color: T.gray3,
-                fontSize: 14,
-                lineHeight: 1.5,
-                display: "block",
-              }}
-            >
-              Hãy nhấn vào nút{" "}
-              <strong style={{ color: T.black }}>
-                "Chọn khóa học phù hợp"
-              </strong>{" "}
-              phía trên để xem lịch khai giảng và danh sách các lớp đang mở.
-            </Text>
-          </div>
+          /* Khi mới vào trang (hoặc bấm Đổi khóa học): Hiển thị sẵn lưới các thẻ Khóa học kèm Thumbnail để lướt chọn */
+          <CourseCardGrid
+            campaignList={campaignList}
+            grouped={grouped}
+            onSelectCampaign={handleSelectCampaign}
+          />
         ) : displaySessions.length === 0 ? (
           <div style={{ textAlign: "center", padding: "80px 0" }}>
             <div style={{ fontSize: 40, marginBottom: 12 }}>📭</div>
@@ -292,16 +297,6 @@ export default function CustomerSchedulePage() {
           </Row>
         )}
       </div>
-
-      {/* Modal chọn khóa học */}
-      <CourseSelectModal
-        open={courseModalOpen}
-        onClose={() => setCourseModalOpen(false)}
-        campaignList={campaignList}
-        grouped={grouped}
-        activeCampaignId={activeCampaignId}
-        onSelectCampaign={handleSelectCampaign}
-      />
 
       {/* Modal liên hệ đăng ký */}
       <ContactModal

@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Form, Input, Select, DatePicker, Button, Grid, Flex, Typography, Tag } from 'antd';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Form, Input, Select, DatePicker, Button, Grid, Flex, Typography, Tag, App, Spin } from 'antd';
 import {
   CheckOutlined,
   CloseOutlined,
   CalendarOutlined,
   LeftOutlined,
   RightOutlined,
+  PictureOutlined,
+  CloudUploadOutlined,
+  DeleteOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import api from '../../services/api';
 import ResponsiveModal from '../common/ResponsiveModal';
 
 const { Text } = Typography;
@@ -450,7 +454,12 @@ export default function CampaignFormModal({
   onSubmit,
 }) {
   const [form] = Form.useForm();
+  const { message } = App.useApp();
   const screens = Grid.useBreakpoint();
+  const fileInputRef = useRef(null);
+
+  const thumbnailUrl = Form.useWatch('thumbnailUrl', form) ?? '';
+  const [uploadingImg, setUploadingImg] = useState(false);
 
   // Đồng bộ & xóa sạch state cũ mỗi khi mở modal hoặc chuyển đổi giữa Thêm mới / Chỉnh sửa
   useEffect(() => {
@@ -460,6 +469,8 @@ export default function CampaignFormModal({
         title: editTarget.title ?? '',
         description: editTarget.description ?? '',
         months: editTarget.months ?? [],
+        thumbnailUrl: editTarget.thumbnailUrl ?? '',
+        thumbnailPublicId: editTarget.thumbnailPublicId ?? '',
       });
     } else {
       form.resetFields();
@@ -467,6 +478,8 @@ export default function CampaignFormModal({
         title: '',
         description: '',
         months: [],
+        thumbnailUrl: '',
+        thumbnailPublicId: '',
       });
     }
   }, [open, editTarget, form]);
@@ -476,13 +489,69 @@ export default function CampaignFormModal({
     onClose?.();
   };
 
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      message.warning('Vui lòng chọn định dạng file hình ảnh (JPG, PNG, WEBP...).');
+      return;
+    }
+
+    if (file.size > 8 * 1024 * 1024) {
+      message.warning('Kích thước ảnh không được vượt quá 8MB.');
+      return;
+    }
+
+    setUploadingImg(true);
+    try {
+      const formData = new FormData();
+      formData.append('thumbnail', file);
+
+      const res = await api.post('/campaigns/upload-thumbnail', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 45000,
+      });
+
+      if (res.data?.success && res.data?.data?.thumbnailUrl) {
+        form.setFieldsValue({
+          thumbnailUrl: res.data.data.thumbnailUrl,
+          thumbnailPublicId: res.data.data.thumbnailPublicId || '',
+        });
+        message.success('Đã tải ảnh thumbnail lên Cloudinary!');
+      } else {
+        message.error(res.data?.message || 'Tải ảnh thất bại.');
+      }
+    } catch (err) {
+      message.error(err.message || 'Không thể tải ảnh lên Cloudinary. Hãy kiểm tra cấu hình.');
+    } finally {
+      setUploadingImg(false);
+    }
+  };
+
+  const handleRemoveThumbnail = () => {
+    form.setFieldsValue({
+      thumbnailUrl: '',
+      thumbnailPublicId: '',
+    });
+  };
+
   const handleOk = async () => {
+    if (uploadingImg) {
+      message.info('Đang tải ảnh lên, vui lòng đợi giây lát...');
+      return;
+    }
     try {
       const values = await form.validateFields();
       onSubmit({
         title: values.title.trim(),
         description: values.description?.trim() ?? '',
         months: values.months,
+        thumbnailUrl: values.thumbnailUrl?.trim() ?? '',
+        thumbnailPublicId: values.thumbnailPublicId?.trim() ?? '',
       });
     } catch {
       // Lỗi validate trên form
@@ -496,7 +565,7 @@ export default function CampaignFormModal({
       onClose={handleClose}
       onSubmit={handleOk}
       submitText={editTarget ? 'Lưu thay đổi' : 'Tạo mới'}
-      submitting={submitting}
+      submitting={submitting || uploadingImg}
       submitButtonId="drawer-btn-submit-campaign"
       width={620}
     >
@@ -509,7 +578,7 @@ export default function CampaignFormModal({
         <Form.Item
           name="title"
           label="Tiêu đề khóa học"
-          style={{ marginBottom: screens.md ? 14 : 20 }}
+          style={{ marginBottom: screens.md ? 14 : 18 }}
           rules={[{ required: true, message: 'Vui lòng nhập tiêu đề khóa học.' }]}
         >
           <Input
@@ -518,6 +587,145 @@ export default function CampaignFormModal({
             showCount
             id="input-campaign-title"
           />
+        </Form.Item>
+
+        <Form.Item name="thumbnailUrl" hidden>
+          <Input />
+        </Form.Item>
+        <Form.Item name="thumbnailPublicId" hidden>
+          <Input />
+        </Form.Item>
+
+        {/* Upload Hình ảnh Thumbnail lên Cloudinary */}
+        <Form.Item
+          label="Ảnh bìa khóa học (Thumbnail)"
+          style={{ marginBottom: screens.md ? 16 : 20 }}
+          extra="Hiển thị trực tiếp ngoài trang chủ để học viên lướt chọn khóa học. Tỉ lệ khuyến nghị 16:9 hoặc 4:3 (tối đa 8MB)."
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleFileChange}
+            style={{ display: 'none' }}
+            id="input-campaign-thumbnail-file"
+          />
+
+          {thumbnailUrl ? (
+            <div
+              style={{
+                position: 'relative',
+                borderRadius: 12,
+                overflow: 'hidden',
+                border: '1px solid #E2E8F0',
+                background: '#F8FAFC',
+              }}
+            >
+              <div
+                style={{
+                  width: '100%',
+                  height: screens.md ? 176 : 156,
+                  background: '#F1F5F9',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  overflow: 'hidden',
+                }}
+              >
+                <img
+                  src={thumbnailUrl}
+                  alt="Course thumbnail preview"
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    display: 'block',
+                  }}
+                />
+              </div>
+
+              <Flex
+                justify="space-between"
+                align="center"
+                gap={8}
+                style={{
+                  padding: '8px 12px',
+                  background: '#FFFFFF',
+                  borderTop: '1px solid #E2E8F0',
+                }}
+              >
+                <Text
+                  type="secondary"
+                  style={{
+                    fontSize: 12,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    flex: 1,
+                  }}
+                >
+                  Đã tải lên Cloudinary (Calendar/Course)
+                </Text>
+                <Flex gap={6}>
+                  <Button
+                    size="small"
+                    icon={<CloudUploadOutlined />}
+                    loading={uploadingImg}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    Đổi ảnh
+                  </Button>
+                  <Button
+                    size="small"
+                    danger
+                    icon={<DeleteOutlined />}
+                    disabled={uploadingImg}
+                    onClick={handleRemoveThumbnail}
+                  >
+                    Xóa
+                  </Button>
+                </Flex>
+              </Flex>
+            </div>
+          ) : (
+            <div
+              onClick={() => !uploadingImg && fileInputRef.current?.click()}
+              style={{
+                border: '1.5px dashed #CBD5E1',
+                borderRadius: 12,
+                background: '#F8FAFC',
+                padding: screens.md ? '22px 16px' : '18px 14px',
+                textAlign: 'center',
+                cursor: uploadingImg ? 'wait' : 'pointer',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              <Spin spinning={uploadingImg} tip="Đang tải ảnh lên Cloudinary...">
+                <div
+                  style={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: 10,
+                    background: '#EFF6FF',
+                    color: '#2563EB',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 20,
+                    marginBottom: 8,
+                  }}
+                >
+                  <PictureOutlined />
+                </div>
+                <div style={{ fontWeight: 600, fontSize: 13.5, color: '#1E293B' }}>
+                  Bấm để chọn ảnh bìa khóa học từ máy
+                </div>
+                <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                  Hỗ trợ JPG, PNG, WEBP — Tự động tối ưu và lưu trên Cloudinary
+                </div>
+              </Spin>
+            </div>
+          )}
         </Form.Item>
 
         <Form.Item

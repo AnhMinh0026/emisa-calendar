@@ -52,6 +52,18 @@ const courseCampaignSchema = new mongoose.Schema(
       default: false,
     },
 
+    thumbnailUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+
+    thumbnailPublicId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+
     isArchived: {
       type: Boolean,
       default: false,

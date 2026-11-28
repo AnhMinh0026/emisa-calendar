@@ -226,6 +226,38 @@ body,
   transform: translateX(2px);
 }
 
+/* ── Home Inline Course Card with Thumbnail Interactions ── */
+.home-course-card:hover {
+  border-color: #1D1D1F !important;
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px rgba(29, 29, 31, 0.10) !important;
+}
+
+.home-course-card:hover .home-course-card-thumb {
+  transform: scale(1.04);
+}
+
+.home-course-card:hover .home-course-card-arrow {
+  background: #1D1D1F !important;
+  color: #FFFFFF !important;
+  transform: translateX(2px);
+}
+
+.home-course-card:active {
+  transform: translateY(-1px) scale(0.995);
+}
+
+.home-course-search-input.ant-input-affix-wrapper:hover,
+.home-course-search-input.ant-input-affix-wrapper-focused {
+  background: #FFFFFF !important;
+  border-color: #1D1D1F !important;
+  box-shadow: 0 4px 16px rgba(29, 29, 31, 0.08) !important;
+}
+
+.home-course-search-input input {
+  background: transparent !important;
+}
+
 .admin-course-modal-card:hover {
   border-color: #1E4DB7 !important;
   box-shadow: 0 8px 24px rgba(30, 77, 183, 0.1) !important;

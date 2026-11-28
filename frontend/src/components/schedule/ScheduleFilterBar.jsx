@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { DatePicker, Grid } from "antd";
+import { ArrowLeftOutlined } from "@ant-design/icons";
 import { T } from "../../constants";
 
 /**
@@ -72,8 +73,7 @@ const MonthTab = memo(function MonthTab({ monthKey, active, onClick, id }) {
  */
 export default function ScheduleFilterBar({
   activeCampaign,
-  campaignCount,
-  onOpenCourseModal,
+  onBackToCourses,
   monthList,
   activeMonth,
   onSelectMonth,
@@ -86,9 +86,13 @@ export default function ScheduleFilterBar({
 }) {
   const screens = Grid.useBreakpoint();
 
+  if (!activeCampaign) {
+    return null;
+  }
+
   return (
     <>
-      {/* Sticky Filter Bar */}
+      {/* Sticky Filter Bar (Chỉ hiển thị khi đã chọn 1 khóa học) */}
       <div
         style={{
           position: "sticky",
@@ -98,139 +102,93 @@ export default function ScheduleFilterBar({
           backdropFilter: "blur(14px)",
           WebkitBackdropFilter: "blur(14px)",
           paddingTop: 22,
-          paddingBottom: activeCampaign ? 0 : 12,
+          paddingBottom: 0,
           marginBottom: 18,
         }}
       >
-        {/* Tầng 1: Nút Khóa học căn giữa màn hình */}
+        {/* Tầng 1: Pill Khóa học đang chọn ở chính giữa (kèm ảnh nhỏ nếu có) + nút Đổi khóa học */}
         <div
           style={{
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            marginBottom: activeCampaign && monthList.length > 0 ? 14 : 6,
+            marginBottom: monthList.length > 0 ? 14 : 6,
           }}
         >
-          {activeCampaign ? (
-            /* Khi ĐÃ chọn khóa học: Hiển thị Pill Khóa học đang chọn ở chính giữa + nút Đổi */
-            <div
-              id="btn-open-course-modal"
-              onClick={onOpenCourseModal}
-              className="course-trigger-selected"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 12,
-                padding: "7px 8px 7px 16px",
-                borderRadius: 999,
-                background: T.white,
-                border: `1.5px solid ${T.black}`,
-                boxShadow: "0 6px 20px rgba(29, 29, 31, 0.08)",
-                cursor: "pointer",
-                userSelect: "none",
-                maxWidth: "100%",
-                transition: "all 0.22s cubic-bezier(0.4, 0, 0.2, 1)",
-              }}
-            >
-              {/* <span
+          <div
+            id="btn-back-to-courses"
+            onClick={onBackToCourses}
+            className="course-trigger-selected"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 10,
+              padding: activeCampaign.thumbnailUrl
+                ? "5px 8px 5px 6px"
+                : "7px 8px 7px 16px",
+              borderRadius: 999,
+              background: T.white,
+              border: `1.5px solid ${T.black}`,
+              boxShadow: "0 6px 20px rgba(29, 29, 31, 0.08)",
+              cursor: "pointer",
+              userSelect: "none",
+              maxWidth: "100%",
+              transition: "all 0.22s cubic-bezier(0.4, 0, 0.2, 1)",
+            }}
+          >
+            {activeCampaign.thumbnailUrl && (
+              <img
+                src={activeCampaign.thumbnailUrl}
+                alt={activeCampaign.title}
                 style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  background: '#9333EA',
-                  boxShadow: '0 0 8px rgba(147, 51, 234, 0.65)',
+                  width: 28,
+                  height: 28,
+                  borderRadius: "50%",
+                  objectFit: "cover",
                   flexShrink: 0,
+                  border: "1px solid #ECECEE",
                 }}
               />
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: T.gray3,
-                  textTransform: 'uppercase',
-                  letterSpacing: 0.8,
-                  flexShrink: 0,
-                }}
-              >
-                Khóa học:
-              </span> */}
-              <span
-                style={{
-                  fontSize: 14.5,
-                  fontWeight: 700,
-                  color: T.black,
-                  letterSpacing: -0.2,
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-              >
-                {activeCampaign.title}
-              </span>
+            )}
 
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  padding: "5px 12px",
-                  borderRadius: 999,
-                  background: "#F2F2F7",
-                  color: T.black,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  flexShrink: 0,
-                  transition: "background 0.2s ease",
-                }}
-              >
-                Đổi khóa học
-              </span>
-            </div>
-          ) : (
-            /* Khi MỚI VÀO WEB (Chưa chọn khóa học): Nút CTA nổi bật tinh tế ở giữa màn hình */
-            <button
-              type="button"
-              id="btn-open-course-modal"
-              onClick={onOpenCourseModal}
-              className="course-trigger-cta"
+            <span
+              style={{
+                fontSize: 14.5,
+                fontWeight: 700,
+                color: T.black,
+                letterSpacing: -0.2,
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {activeCampaign.title}
+            </span>
+
+            <span
               style={{
                 display: "inline-flex",
                 alignItems: "center",
-                gap: 10,
-                padding: "12px 26px",
+                gap: 5,
+                padding: "5px 12px",
                 borderRadius: 999,
-                background: T.black,
-                color: T.white,
-                border: "none",
-                fontSize: 15,
+                background: "#F2F2F7",
+                color: T.black,
+                fontSize: 12,
                 fontWeight: 600,
-                letterSpacing: -0.2,
-                cursor: "pointer",
-                boxShadow: "0 10px 28px rgba(29, 29, 31, 0.2)",
-                transition: "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
+                flexShrink: 0,
+                transition: "background 0.2s ease",
               }}
             >
-              <span>Chọn khóa học phù hợp</span>
-              {campaignCount > 0 && (
-                <span
-                  style={{
-                    fontSize: 11.5,
-                    fontWeight: 600,
-                    padding: "2px 8px",
-                    borderRadius: 999,
-                    background: "rgba(255, 255, 255, 0.14)",
-                    color: "#E5E5EA",
-                  }}
-                >
-                  {campaignCount} khóa
-                </span>
-              )}
-            </button>
-          )}
+              <ArrowLeftOutlined style={{ fontSize: 10 }} />
+              Đổi khóa học
+            </span>
+          </div>
         </div>
 
-        {/* Tầng 2: Tháng khai giảng (Chỉ hiển thị khi đã chọn khóa học) */}
-        {activeCampaign && monthList.length > 0 && (
+        {/* Tầng 2: Tháng khai giảng */}
+        {monthList.length > 0 && (
           <div
             style={{
               display: "flex",

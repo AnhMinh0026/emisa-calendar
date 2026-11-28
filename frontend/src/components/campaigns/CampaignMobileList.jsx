@@ -123,37 +123,54 @@ const CampaignMobileCard = memo(function CampaignMobileCard({
         opacity: record.isHidden ? 0.85 : 1,
       }}
     >
-      {/* Header: Tiêu đề & Menu Thao tác */}
+      {/* Header: Ảnh bìa (nếu có) + Tiêu đề & Menu Thao tác */}
       <Flex justify="space-between" align="center" gap={10}>
-        <Flex align="center" gap={8} wrap="wrap" style={{ flex: 1, minWidth: 0 }}>
-          <span
-            style={{
-              whiteSpace: 'normal',
-              wordWrap: 'break-word',
-              fontWeight: 700,
-              fontSize: 15,
-              color: T.black,
-              lineHeight: 1.35,
-              letterSpacing: -0.2,
-            }}
-          >
-            {record.title}
-          </span>
-          {record.isHidden && (
+        <Flex align="center" gap={10} style={{ flex: 1, minWidth: 0 }}>
+          {record.thumbnailUrl && (
+            <img
+              src={record.thumbnailUrl}
+              alt={record.title}
+              style={{
+                width: 56,
+                height: 40,
+                borderRadius: 8,
+                objectFit: 'cover',
+                flexShrink: 0,
+                border: '1px solid #ECECEE',
+                background: '#F5F5F7',
+              }}
+            />
+          )}
+          <Flex align="center" gap={8} wrap="wrap" style={{ flex: 1, minWidth: 0 }}>
             <span
               style={{
-                fontSize: 11,
-                fontWeight: 500,
-                color: '#64748B',
-                background: '#F1F5F9',
-                padding: '1px 7px',
-                borderRadius: 6,
-                whiteSpace: 'nowrap',
+                whiteSpace: 'normal',
+                wordWrap: 'break-word',
+                fontWeight: 700,
+                fontSize: 15,
+                color: T.black,
+                lineHeight: 1.35,
+                letterSpacing: -0.2,
               }}
             >
-              Đang ẩn
+              {record.title}
             </span>
-          )}
+            {record.isHidden && (
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 500,
+                  color: '#64748B',
+                  background: '#F1F5F9',
+                  padding: '1px 7px',
+                  borderRadius: 6,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                Đang ẩn
+              </span>
+            )}
+          </Flex>
         </Flex>
 
         <Dropdown

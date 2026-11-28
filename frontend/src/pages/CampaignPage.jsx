@@ -13,7 +13,7 @@ import {
   Col,
   Grid,
 } from "antd";
-import { EditOutlined, DeleteOutlined } from "@ant-design/icons";
+import { EditOutlined, DeleteOutlined, PictureOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import api from "../services/api";
 import { MONTH_OPTIONS, T } from "../constants";
@@ -264,15 +264,58 @@ export default function CampaignPage() {
         title: "Khóa học",
         dataIndex: "title",
         key: "title",
-        width: 200,
+        width: 250,
         ellipsis: true,
-        render: (text) => (
-          <Text
-            strong
-            style={{ color: T.black, fontSize: 13.5, letterSpacing: -0.2 }}
-          >
-            {text}
-          </Text>
+        render: (text, record) => (
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            {record.thumbnailUrl ? (
+              <img
+                src={record.thumbnailUrl}
+                alt={text}
+                style={{
+                  width: 52,
+                  height: 36,
+                  borderRadius: 6,
+                  objectFit: "cover",
+                  flexShrink: 0,
+                  border: "1px solid #ECECEE",
+                  background: "#F5F5F7",
+                }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: 52,
+                  height: 36,
+                  borderRadius: 6,
+                  background: "#F4F4F6",
+                  border: "1px dashed #D1D1D6",
+                  color: "#AEAEB2",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                  fontSize: 15,
+                }}
+                title="Chưa có ảnh bìa"
+              >
+                <PictureOutlined />
+              </div>
+            )}
+            <Text
+              strong
+              style={{
+                color: T.black,
+                fontSize: 13.5,
+                letterSpacing: -0.2,
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {text}
+            </Text>
+          </div>
         ),
       },
       {

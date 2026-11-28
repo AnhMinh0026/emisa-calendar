@@ -3,6 +3,7 @@
 const mongoose = require('mongoose');
 const CourseCampaign = require('../models/CourseCampaign');
 const ClassSession = require('../models/ClassSession');
+const { uploadBufferToCloudinary, deleteFromCloudinary } = require('../config/cloudinary');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPER: handleServerError — Chuẩn hoá lỗi trả về
@@ -56,7 +57,7 @@ const parseAndValidateMonths = (rawMonths) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const createCampaign = async (req, res) => {
   try {
-    const { title, description, months, isHidden } = req.body;
+    const { title, description, months, isHidden, thumbnailUrl, thumbnailPublicId } = req.body;
 
     if (!title || !months) {
       return res.status(400).json({
@@ -75,6 +76,8 @@ const createCampaign = async (req, res) => {
       description,
       months: validated.months,
       isHidden: isHidden !== undefined ? Boolean(isHidden) : false,
+      thumbnailUrl: typeof thumbnailUrl === 'string' ? thumbnailUrl.trim() : '',
+      thumbnailPublicId: typeof thumbnailPublicId === 'string' ? thumbnailPublicId.trim() : '',
     });
 
     return res.status(201).json({
@@ -123,12 +126,19 @@ const updateCampaign = async (req, res) => {
       return res.status(400).json({ success: false, message: 'ID khóa học không hợp lệ.' });
     }
 
-    const { title, description, months, isHidden } = req.body;
+    const { title, description, months, isHidden, thumbnailUrl, thumbnailPublicId } = req.body;
     const updateFields = {};
 
-    if (title       !== undefined) updateFields.title       = title;
-    if (description !== undefined) updateFields.description = description;
-    if (isHidden    !== undefined) updateFields.isHidden    = Boolean(isHidden);
+    if (title             !== undefined) updateFields.title             = title;
+    if (description       !== undefined) updateFields.description       = description;
+    if (isHidden          !== undefined) updateFields.isHidden          = Boolean(isHidden);
+    if (thumbnailUrl      !== undefined) updateFields.thumbnailUrl      = typeof thumbnailUrl === 'string' ? thumbnailUrl.trim() : '';
+    if (thumbnailPublicId !== undefined) updateFields.thumbnailPublicId = typeof thumbnailPublicId === 'string' ? thumbnailPublicId.trim() : '';
+
+    const current = await CourseCampaign.findById(id).lean();
+    if (!current) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy khóa học.' });
+    }
 
     if (months !== undefined) {
       const validated = parseAndValidateMonths(months);
@@ -137,22 +147,19 @@ const updateCampaign = async (req, res) => {
       }
 
       // Kiểm tra: Nếu bỏ tháng nào đó, đảm bảo không có lớp học nào đang dùng tháng đó
-      const current = await CourseCampaign.findById(id).lean();
-      if (current) {
-        const removedMonths = (current.months || []).filter(
-          (m) => !validated.months.includes(m)
-        );
-        if (removedMonths.length > 0) {
-          const linkedCount = await ClassSession.countDocuments({
-            campaignId: id,
-            campaignMonth: { $in: removedMonths },
+      const removedMonths = (current.months || []).filter(
+        (m) => !validated.months.includes(m)
+      );
+      if (removedMonths.length > 0) {
+        const linkedCount = await ClassSession.countDocuments({
+          campaignId: id,
+          campaignMonth: { $in: removedMonths },
+        });
+        if (linkedCount > 0) {
+          return res.status(400).json({
+            success: false,
+            message: `Không thể bỏ tháng ${removedMonths.join(', ')} vì còn ${linkedCount} lớp học đang sử dụng.`,
           });
-          if (linkedCount > 0) {
-            return res.status(400).json({
-              success: false,
-              message: `Không thể bỏ tháng ${removedMonths.join(', ')} vì còn ${linkedCount} lớp học đang sử dụng.`,
-            });
-          }
         }
       }
 
@@ -162,8 +169,20 @@ const updateCampaign = async (req, res) => {
     if (Object.keys(updateFields).length === 0) {
       return res.status(400).json({
         success: false,
-        message: 'Không có trường nào được cập nhật. Cung cấp ít nhất: title, description, months, hoặc isHidden.',
+        message: 'Không có trường nào được cập nhật. Cung cấp ít nhất: title, description, months, thumbnailUrl hoặc isHidden.',
       });
+    }
+
+    // Nếu thay đổi hoặc xóa ảnh thumbnail, dọn dẹp ảnh cũ trên Cloudinary
+    if (
+      current.thumbnailPublicId &&
+      ((thumbnailPublicId !== undefined && thumbnailPublicId !== current.thumbnailPublicId) ||
+        (thumbnailUrl !== undefined && !thumbnailUrl && thumbnailPublicId === undefined))
+    ) {
+      deleteFromCloudinary(current.thumbnailPublicId);
+      if (!updateFields.thumbnailUrl && thumbnailPublicId === undefined) {
+        updateFields.thumbnailPublicId = '';
+      }
     }
 
     const updated = await CourseCampaign.findByIdAndUpdate(
@@ -217,6 +236,10 @@ const deleteCampaign = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy khóa học.' });
     }
 
+    if (deleted.thumbnailPublicId) {
+      deleteFromCloudinary(deleted.thumbnailPublicId);
+    }
+
     return res.status(200).json({
       success: true,
       message: `Đã xóa khóa học "${deleted.title}" thành công.`,
@@ -226,4 +249,42 @@ const deleteCampaign = async (req, res) => {
   }
 };
 
-module.exports = { createCampaign, getAllCampaigns, updateCampaign, deleteCampaign };
+// ─────────────────────────────────────────────────────────────────────────────
+// uploadCampaignThumbnail — POST /api/campaigns/upload-thumbnail
+// Upload hình ảnh thumbnail lên Cloudinary (folder: Calendar/Course)
+// ─────────────────────────────────────────────────────────────────────────────
+const uploadCampaignThumbnail = async (req, res) => {
+  try {
+    if (!req.file || !req.file.buffer) {
+      return res.status(400).json({
+        success: false,
+        message: 'Vui lòng chọn một file hình ảnh để tải lên.',
+      });
+    }
+
+    const result = await uploadBufferToCloudinary(req.file.buffer);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Tải ảnh thumbnail lên thành công.',
+      data: {
+        thumbnailUrl: result.secure_url,
+        thumbnailPublicId: result.public_id,
+      },
+    });
+  } catch (error) {
+    console.error('[uploadCampaignThumbnail] Error:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Không thể tải ảnh lên Cloudinary. Vui lòng kiểm tra cấu hình.',
+    });
+  }
+};
+
+module.exports = {
+  createCampaign,
+  getAllCampaigns,
+  updateCampaign,
+  deleteCampaign,
+  uploadCampaignThumbnail,
+};
