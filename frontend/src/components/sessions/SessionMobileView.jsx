@@ -8,6 +8,7 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { T } from '../../constants';
+import { getSessionFlatLessons } from '../../utils/formatters';
 import { ClassCodeTag, SessionStatusTag } from '../common/StatusTags';
 import SessionMonthBar from './SessionMonthBar';
 
@@ -21,9 +22,7 @@ const MobileSessionCard = memo(function MobileSessionCard({
 }) {
   const { modal } = App.useApp();
 
-  const sortedDates = [...(session.studyDates ?? [])].sort(
-    (a, b) => new Date(a) - new Date(b)
-  );
+  const lessons = getSessionFlatLessons(session);
 
   const actionItems = [
     {
@@ -72,21 +71,10 @@ const MobileSessionCard = memo(function MobileSessionCard({
         opacity: session.isHidden ? 0.85 : 1,
       }}
     >
-      {/* Header: Mã lớp + Giờ học & Menu Thao tác */}
+      {/* Header: Mã lớp & Menu Thao tác */}
       <Flex justify="space-between" align="center" style={{ marginBottom: 10 }}>
-        <Flex align="center" gap={8} style={{ minWidth: 0, flex: 1 }}>
+        <Flex align="center" gap={8} wrap="wrap" style={{ minWidth: 0, flex: 1 }}>
           <ClassCodeTag code={session.classCode} fontSize={12} muted={session.status !== 'open'} />
-          <span
-            style={{
-              fontWeight: 700,
-              fontSize: 14,
-              color: T.black,
-              letterSpacing: -0.2,
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {session.timeSlot}
-          </span>
           {session.isHidden && (
             <span
               style={{
@@ -126,33 +114,50 @@ const MobileSessionCard = memo(function MobileSessionCard({
         </Dropdown>
       </Flex>
 
-      {/* Lịch ngày học tinh gọn */}
-      {sortedDates.length > 0 && (
+      {/* Lịch ngày học đồng bộ 2 cột (Buổi X + Ngày DD/MM + Khung giờ) */}
+      {lessons.length > 0 && (
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-            columnGap: 6,
-            rowGap: 6,
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: 6,
             marginBottom: 10,
           }}
         >
-          {sortedDates.map((date, index) => (
+          {lessons.map((lesson, index) => (
             <div
               key={index}
               style={{
                 background: '#FAFAFC',
                 border: '1px solid #ECECEE',
-                borderRadius: 8,
-                padding: '5px 4px',
-                textAlign: 'center',
+                borderRadius: 9,
+                padding: '6px 9px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 3,
               }}
             >
-              <div style={{ fontSize: 10, color: '#8E8E93', lineHeight: 1.2 }}>
-                Buổi {index + 1}
-              </div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: T.black, lineHeight: 1.25 }}>
-                {dayjs(date).format('DD/MM')}
+              <Flex justify="space-between" align="center">
+                <span style={{ fontSize: 10.5, color: '#8E8E93', fontWeight: 600 }}>
+                  Buổi {lesson.lessonNumber}
+                </span>
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: T.black }}>
+                  {dayjs(lesson.date).format('DD/MM')}
+                </span>
+              </Flex>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: '#334155',
+                  background: '#FFFFFF',
+                  border: '1px solid #E5E5EA',
+                  borderRadius: 5,
+                  padding: '1px 6px',
+                  textAlign: 'center',
+                }}
+              >
+                {lesson.timeSlot || session.timeSlot}
               </div>
             </div>
           ))}

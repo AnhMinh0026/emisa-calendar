@@ -105,3 +105,57 @@ export const groupPublicSessions = (sessions) => {
 export const moneyFormatter = (v) => (v ? `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '');
 export const moneyParser = (v) => v?.replace(/,/g, '') || 0;
 
+/**
+ * Chuẩn hóa danh sách các nhóm lịch học [{ timeSlot, studyDates }] của 1 session.
+ * Hỗ trợ tương thích ngược cho cả các lớp cũ chỉ có `timeSlot` và `studyDates`.
+ */
+export const getSessionScheduleGroups = (session) => {
+  if (!session) return [];
+
+  if (Array.isArray(session.scheduleGroups) && session.scheduleGroups.length > 0) {
+    return session.scheduleGroups
+      .filter((g) => g && (g.timeSlot || (g.studyDates && g.studyDates.length > 0)))
+      .map((g) => ({
+        timeSlot: g.timeSlot || session.timeSlot || '',
+        studyDates: [...(g.studyDates ?? [])].sort((a, b) => new Date(a) - new Date(b)),
+      }));
+  }
+
+  return [
+    {
+      timeSlot: session.timeSlot || '',
+      studyDates: [...(session.studyDates ?? [])].sort((a, b) => new Date(a) - new Date(b)),
+    },
+  ];
+};
+
+/**
+ * Trả về danh sách tất cả các buổi học đã sắp xếp theo trình tự thời gian:
+ * [{ date, timeSlot, index }]
+ */
+export const getSessionFlatLessons = (session) => {
+  const groups = getSessionScheduleGroups(session);
+  const items = [];
+
+  groups.forEach((g) => {
+    (g.studyDates ?? []).forEach((d) => {
+      items.push({
+        date: d,
+        timeSlot: g.timeSlot,
+      });
+    });
+  });
+
+  items.sort((a, b) => {
+    const diff = new Date(a.date) - new Date(b.date);
+    if (diff !== 0) return diff;
+    return String(a.timeSlot).localeCompare(String(b.timeSlot));
+  });
+
+  return items.map((item, idx) => ({
+    ...item,
+    lessonNumber: idx + 1,
+  }));
+};
+
+

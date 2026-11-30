@@ -121,42 +121,208 @@ const formatToLocalYYYYMMDD = (dateVal) => {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// HELPER: checkScheduleConflict
+// HELPER: extractSessionDateSlotPairs
+// Trích xuất danh sách từng cặp { dateStr, displayStr, dateObj, timeSlot } của 1 session
+// Hỗ trợ cả cấu trúc nhiều khung giờ (scheduleGroups) và cấu trúc cũ (timeSlot + studyDates)
 // ─────────────────────────────────────────────────────────────────────────────
-const checkScheduleConflict = async (parsedDates, timeSlot, excludeId = null) => {
-  const newDateStrings = parsedDates.map(formatToLocalYYYYMMDD);
+const extractSessionDateSlotPairs = (session) => {
+  const groups =
+    Array.isArray(session.scheduleGroups) && session.scheduleGroups.length > 0
+      ? session.scheduleGroups
+      : [{ timeSlot: session.timeSlot, studyDates: session.studyDates || [] }];
 
+  const pairs = [];
+  for (const g of groups) {
+    if (!g || !g.timeSlot) continue;
+    for (const d of g.studyDates || []) {
+      const dateStr = formatToLocalYYYYMMDD(d);
+      const [y, m, day] = dateStr.split('-');
+      pairs.push({
+        dateStr,
+        displayStr: `${day}/${m}/${y}`,
+        timeSlot: g.timeSlot,
+      });
+    }
+  }
+  return pairs;
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HELPER: normalizeAndValidateScheduleInput
+// Chuẩn hóa dữ liệu lịch học từ req.body (nhận scheduleGroups hoặc timeSlot + studyDates)
+// Kiểm tra định dạng giờ, ngày thuộc campaignMonth, và chống trùng giờ trong cùng 1 lớp
+// ─────────────────────────────────────────────────────────────────────────────
+const normalizeAndValidateScheduleInput = ({
+  scheduleGroups,
+  timeSlot,
+  studyDates,
+  campaignMonth,
+}) => {
+  let rawGroups = [];
+
+  if (Array.isArray(scheduleGroups) && scheduleGroups.length > 0) {
+    rawGroups = scheduleGroups;
+  } else if (timeSlot && studyDates) {
+    rawGroups = [{ timeSlot, studyDates }];
+  } else {
+    return {
+      error: 'Thiếu thông tin lịch học (vui lòng nhập khung giờ và ngày học).',
+    };
+  }
+
+  const [targetMonth, targetYear] = campaignMonth.split('/').map(Number);
+  const normalizedGroups = [];
+  const allPairs = []; // { dateStr, displayStr, dateObj, timeSlot }
+
+  for (let i = 0; i < rawGroups.length; i++) {
+    const g = rawGroups[i];
+    const slotStr = typeof g?.timeSlot === 'string' ? g.timeSlot.trim() : '';
+    const rawDates = Array.isArray(g?.studyDates)
+      ? g.studyDates
+      : g?.studyDates
+        ? [g.studyDates]
+        : [];
+
+    if (!slotStr) {
+      return { error: `Khung giờ thứ ${i + 1} không được để trống.` };
+    }
+
+    const parsedSlot = parseTimeSlot(slotStr);
+    if (!parsedSlot) {
+      return {
+        error: `Khung giờ "${slotStr}" không hợp lệ. Yêu cầu định dạng 'HH:mm - HH:mm', thời gian bắt đầu < kết thúc.`,
+      };
+    }
+
+    if (rawDates.length === 0) {
+      return {
+        error: `Vui lòng chọn ít nhất một ngày học cho khung giờ "${slotStr}".`,
+      };
+    }
+
+    const parsedInfos = rawDates.map(parseDateInfo);
+    if (parsedInfos.some((info) => !info)) {
+      return {
+        error: `Khung giờ "${slotStr}" chứa giá trị ngày học không hợp lệ.`,
+      };
+    }
+
+    const invalidDates = parsedInfos.filter(
+      (info) => info.month !== targetMonth || info.year !== targetYear
+    );
+    if (invalidDates.length > 0) {
+      const formatted = invalidDates.map((info) => info.displayStr);
+      return {
+        error: `Các ngày học sau không thuộc tháng ${campaignMonth}: ${formatted.join(', ')}.`,
+      };
+    }
+
+    // Khử trùng lặp ngày trong cùng 1 nhóm khung giờ và sắp xếp tăng dần
+    const uniqueByDateStr = new Map();
+    parsedInfos.forEach((info) => {
+      uniqueByDateStr.set(info.dateStr, info);
+    });
+    const sortedInfos = Array.from(uniqueByDateStr.values()).sort(
+      (a, b) => a.dateObj - b.dateObj
+    );
+
+    normalizedGroups.push({
+      timeSlot: slotStr,
+      studyDates: sortedInfos.map((info) => info.dateObj),
+    });
+
+    sortedInfos.forEach((info) => {
+      allPairs.push({
+        dateStr: info.dateStr,
+        displayStr: info.displayStr,
+        dateObj: info.dateObj,
+        timeSlot: slotStr,
+      });
+    });
+  }
+
+  // Kiểm tra xung đột nội bộ giữa các khung giờ trong cùng 1 lớp (nếu chọn trùng ngày và giờ đè nhau)
+  for (let i = 0; i < allPairs.length; i++) {
+    for (let j = i + 1; j < allPairs.length; j++) {
+      if (
+        allPairs[i].dateStr === allPairs[j].dateStr &&
+        checkTimeOverlap(allPairs[i].timeSlot, allPairs[j].timeSlot)
+      ) {
+        return {
+          error: `Lịch học trong cùng lớp bị trùng giờ vào ngày ${allPairs[i].displayStr} giữa hai khung giờ (${allPairs[i].timeSlot}) và (${allPairs[j].timeSlot}).`,
+        };
+      }
+    }
+  }
+
+  // Tổng hợp ra timeSlot và studyDates phẳng để tương thích ngược toàn hệ thống
+  const uniqueSlots = [...new Set(normalizedGroups.map((g) => g.timeSlot))];
+  const combinedTimeSlot = uniqueSlots.join(' | ');
+
+  const uniqueDatesMap = new Map();
+  allPairs.forEach((p) => {
+    uniqueDatesMap.set(p.dateStr, p.dateObj);
+  });
+  const combinedStudyDates = Array.from(uniqueDatesMap.values()).sort(
+    (a, b) => a - b
+  );
+
+  return {
+    scheduleGroups: normalizedGroups,
+    timeSlot: combinedTimeSlot,
+    studyDates: combinedStudyDates,
+    allPairs,
+  };
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HELPER: checkScheduleConflict
+// Kiểm tra xung đột lịch học theo từng cặp (Ngày + Khung giờ) với các lớp học khác
+// ─────────────────────────────────────────────────────────────────────────────
+const checkScheduleConflict = async (candidatePairs, excludeId = null) => {
   const query = excludeId ? { _id: { $ne: excludeId } } : {};
   const allSessions = await ClassSession.find(query)
     .populate('campaignId', 'title')
-    .select('classCode timeSlot studyDates campaignId')
+    .select('classCode timeSlot studyDates scheduleGroups campaignId')
     .lean();
 
   for (const session of allSessions) {
-    if (checkTimeOverlap(timeSlot, session.timeSlot)) {
-      const existingDateStrings = (session.studyDates || []).map(formatToLocalYYYYMMDD);
-      const overlappedDates = newDateStrings.filter((ds) => existingDateStrings.includes(ds));
+    const existingPairs = extractSessionDateSlotPairs(session);
+    const conflicts = [];
 
-      if (overlappedDates.length > 0) {
-        const fmtDate = (iso) => {
-          const [y, m, d] = iso.split('-');
-          return `${d}/${m}/${y}`;
-        };
-        const overlappedFormatted = overlappedDates.map(fmtDate).join(', ');
-        const campaignTitle = session.campaignId?.title || '(Khóa học không xác định)';
-        const errorMsg = `Trùng lịch với Lớp ${session.classCode} (${campaignTitle}) vào các ngày: ${overlappedFormatted} (Khung giờ: ${session.timeSlot}).`;
-
-        return {
-          success: false,
-          message: errorMsg,
-          conflictWith: {
-            classCode: session.classCode,
-            campaignTitle,
-            timeSlot: session.timeSlot,
-            overlappedDates,
-          },
-        };
+    for (const cand of candidatePairs) {
+      for (const exist of existingPairs) {
+        if (
+          cand.dateStr === exist.dateStr &&
+          checkTimeOverlap(cand.timeSlot, exist.timeSlot)
+        ) {
+          conflicts.push({
+            dateStr: cand.dateStr,
+            displayStr: cand.displayStr,
+            existSlot: exist.timeSlot,
+          });
+        }
       }
+    }
+
+    if (conflicts.length > 0) {
+      const uniqueDesc = [
+        ...new Set(conflicts.map((c) => `${c.displayStr} (${c.existSlot})`)),
+      ];
+      const campaignTitle =
+        session.campaignId?.title || '(Khóa học không xác định)';
+      const errorMsg = `Trùng lịch với Lớp ${session.classCode} (${campaignTitle}) vào: ${uniqueDesc.join(', ')}.`;
+
+      return {
+        success: false,
+        message: errorMsg,
+        conflictWith: {
+          classCode: session.classCode,
+          campaignTitle,
+          timeSlot: session.timeSlot,
+          overlappedDates: [...new Set(conflicts.map((c) => c.dateStr))],
+        },
+      };
     }
   }
 
@@ -223,14 +389,24 @@ const createSession = async (req, res) => {
       classCode,
       studyDates,
       timeSlot,
+      scheduleGroups,
       maxCapacity,
       isHidden,
     } = req.body;
 
-    if (!campaignId || !campaignMonth || !classCode || !studyDates || !timeSlot || !maxCapacity) {
+    const hasScheduleGroups = Array.isArray(scheduleGroups) && scheduleGroups.length > 0;
+
+    if (
+      !campaignId ||
+      !campaignMonth ||
+      !classCode ||
+      !maxCapacity ||
+      (!hasScheduleGroups && (!studyDates || !timeSlot))
+    ) {
       return res.status(400).json({
         success: false,
-        message: 'Thiếu thông tin bắt buộc: campaignId, campaignMonth, classCode, studyDates, timeSlot, maxCapacity.',
+        message:
+          'Thiếu thông tin bắt buộc: campaignId, campaignMonth, classCode, maxCapacity và lịch học (khung giờ & ngày học).',
       });
     }
 
@@ -253,44 +429,29 @@ const createSession = async (req, res) => {
       });
     }
 
-    const dates = Array.isArray(studyDates) ? studyDates : [studyDates];
-    const parsedInfos = dates.map(parseDateInfo);
-
-    if (parsedInfos.some((info) => !info)) {
-      return res.status(400).json({ success: false, message: 'studyDates chứa giá trị ngày không hợp lệ.' });
-    }
-
-    const [targetMonth, targetYear] = campaignMonth.split('/').map(Number);
-    const invalidDates = parsedInfos.filter((info) => {
-      return info.month !== targetMonth || info.year !== targetYear;
+    const validatedSchedule = normalizeAndValidateScheduleInput({
+      scheduleGroups,
+      timeSlot,
+      studyDates,
+      campaignMonth,
     });
-    if (invalidDates.length > 0) {
-      const formatted = invalidDates.map((info) => info.displayStr);
+    if (validatedSchedule.error) {
       return res.status(400).json({
         success: false,
-        message: `Các ngày học sau không thuộc tháng ${campaignMonth}: ${formatted.join(', ')}.`,
+        message: validatedSchedule.error,
       });
     }
 
-    const parsedDates = parsedInfos.map((info) => info.dateObj);
-
-    const parsedSlot = parseTimeSlot(timeSlot);
-    if (!parsedSlot) {
-      return res.status(400).json({
-        success: false,
-        message: "timeSlot không hợp lệ. Yêu cầu định dạng 'HH:mm - HH:mm', thời gian bắt đầu < kết thúc.",
-      });
-    }
-
-    const conflict = await checkScheduleConflict(parsedDates, timeSlot);
+    const conflict = await checkScheduleConflict(validatedSchedule.allPairs);
     if (conflict) return res.status(400).json(conflict);
 
     const session = await ClassSession.create({
       campaignId,
       campaignMonth,
       classCode,
-      studyDates: parsedDates,
-      timeSlot,
+      studyDates: validatedSchedule.studyDates,
+      timeSlot: validatedSchedule.timeSlot,
+      scheduleGroups: validatedSchedule.scheduleGroups,
       maxCapacity: Number(maxCapacity),
       isHidden: isHidden !== undefined ? Boolean(isHidden) : false,
     });
@@ -333,7 +494,16 @@ const updateSession = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy lớp học.' });
     }
 
-    const { classCode, campaignMonth, studyDates, timeSlot, maxCapacity, status, isHidden } = req.body;
+    const {
+      classCode,
+      campaignMonth,
+      studyDates,
+      timeSlot,
+      scheduleGroups,
+      maxCapacity,
+      status,
+      isHidden,
+    } = req.body;
     const updateFields = {};
 
     const effectiveCampaignMonth = campaignMonth ?? current.campaignMonth;
@@ -372,54 +542,44 @@ const updateSession = async (req, res) => {
       updateFields.status = newCap === current.currentBooked ? 'full' : 'open';
     }
 
-    const newTimeSlot = timeSlot ?? current.timeSlot;
-    const newStudyDates = studyDates ?? null;
+    if (
+      scheduleGroups !== undefined ||
+      timeSlot !== undefined ||
+      studyDates !== undefined
+    ) {
+      const inputGroups =
+        Array.isArray(scheduleGroups) && scheduleGroups.length > 0
+          ? scheduleGroups
+          : timeSlot !== undefined || studyDates !== undefined
+            ? [
+                {
+                  timeSlot: timeSlot ?? current.timeSlot,
+                  studyDates: studyDates ?? current.studyDates,
+                },
+              ]
+            : current.scheduleGroups;
 
-    if (timeSlot !== undefined || studyDates !== undefined) {
-      const parsedSlot = parseTimeSlot(newTimeSlot);
-      if (!parsedSlot) {
+      const validatedSchedule = normalizeAndValidateScheduleInput({
+        scheduleGroups: inputGroups,
+        campaignMonth: effectiveCampaignMonth,
+      });
+
+      if (validatedSchedule.error) {
         return res.status(400).json({
           success: false,
-          message: "timeSlot không hợp lệ. Yêu cầu định dạng 'HH:mm - HH:mm', thời gian bắt đầu < kết thúc.",
+          message: validatedSchedule.error,
         });
       }
 
-      let parsedDates;
-      if (newStudyDates) {
-        const arr = Array.isArray(newStudyDates) ? newStudyDates : [newStudyDates];
-        const parsedInfos = arr.map(parseDateInfo);
-        if (parsedInfos.some((info) => !info)) {
-          return res.status(400).json({ success: false, message: 'studyDates chứa giá trị ngày không hợp lệ.' });
-        }
-
-        const [tMonth, tYear] = effectiveCampaignMonth.split('/').map(Number);
-        const wrongDates = parsedInfos.filter(
-          (info) => info.month !== tMonth || info.year !== tYear
-        );
-        if (wrongDates.length > 0) {
-          const formatted = wrongDates.map((info) => info.displayStr);
-          return res.status(400).json({
-            success: false,
-            message: `Các ngày học sau không thuộc tháng ${effectiveCampaignMonth}: ${formatted.join(', ')}.`,
-          });
-        }
-
-        parsedDates = parsedInfos.map((info) => info.dateObj);
-        updateFields.studyDates = parsedDates;
-      } else {
-        parsedDates = current.studyDates;
-      }
-
-      if (timeSlot !== undefined) {
-        updateFields.timeSlot = newTimeSlot;
-      }
-
       const conflict = await checkScheduleConflict(
-        parsedDates,
-        newTimeSlot,
+        validatedSchedule.allPairs,
         sessionId
       );
       if (conflict) return res.status(400).json(conflict);
+
+      updateFields.scheduleGroups = validatedSchedule.scheduleGroups;
+      updateFields.timeSlot = validatedSchedule.timeSlot;
+      updateFields.studyDates = validatedSchedule.studyDates;
     }
 
     if (classCode !== undefined) updateFields.classCode = classCode;

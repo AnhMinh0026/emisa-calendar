@@ -1,18 +1,22 @@
 import { memo } from 'react';
 import { Card, Flex, Grid } from 'antd';
-import { ArrowRightOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { T, CUSTOMER_STATUS_CFG } from '../../constants';
+import { getSessionFlatLessons } from '../../utils/formatters';
 
 /**
- * Thẻ hiển thị thông tin lớp học cho khách hàng
- * Kết hợp Header & Footer tinh gọn (Phương án 1) + Lịch học chia ô tối đa 4 buổi/dòng (Phương án 3)
+ * Thẻ hiển thị thông tin lớp học cho khách hàng — Thiết kế ĐỒNG BỘ 100% cho mọi loại lớp
+ * (Dù lớp 1 khung giờ hay nhiều khung giờ đều dùng chung 1 layout thống nhất):
+ *  - Header: Chỉ gồm Mã lớp (Trái, hiển thị trọn vẹn không bị cắt) & Pill chỗ trống (Phải)
+ *  - Body: Lưới 2 cột (2 buổi / 1 dòng) cân đối, mỗi ô Buổi đều có Ngày (DD/MM) + Khung giờ
+ *  - Footer: Sĩ số (Trái) & Đăng ký -> (Phải)
  */
 const CustomerSessionCard = memo(function CustomerSessionCard({ session, onRegister }) {
   const screens = Grid.useBreakpoint();
   const isFull = session.status !== 'open';
   const cfg = CUSTOMER_STATUS_CFG[session.status] ?? CUSTOMER_STATUS_CFG.closed;
-  const sortedDates = [...(session.studyDates ?? [])].sort((a, b) => new Date(a) - new Date(b));
+  const lessons = getSessionFlatLessons(session);
   const remainingSeats = Math.max(0, (session.maxCapacity ?? 0) - (session.currentBooked ?? 0));
 
   return (
@@ -22,7 +26,7 @@ const CustomerSessionCard = memo(function CustomerSessionCard({ session, onRegis
       onClick={() => !isFull && onRegister?.(session)}
       styles={{
         body: {
-          padding: screens.md ? '16px' : '15px',
+          padding: screens.md ? '18px 20px' : '16px',
           display: 'flex',
           flexDirection: 'column',
           height: '100%',
@@ -30,59 +34,44 @@ const CustomerSessionCard = memo(function CustomerSessionCard({ session, onRegis
       }}
       style={{
         height: '100%',
-        borderRadius: 16,
+        borderRadius: 18,
         background: T.white,
         border: `1px solid ${T.gray2}`,
-        boxShadow: '0 2px 10px rgba(0, 0, 0, 0.025)',
+        boxShadow: '0 2px 12px rgba(0, 0, 0, 0.03)',
         overflow: 'hidden',
         cursor: !isFull ? 'pointer' : 'default',
         transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
         opacity: isFull ? 0.78 : 1,
       }}
     >
-      {/* ── Hàng 1: Mã lớp + Giờ học (Trái) & Badge trạng thái (Phải) ── */}
+      {/* ── Hàng 1: Mã lớp (Trái) & Badge trạng thái (Phải) — Rộng rãi, không bao giờ bị cắt chữ ── */}
       <Flex
         justify="space-between"
         align="center"
-        gap={8}
+        gap={10}
         style={{ marginBottom: 14, flexWrap: 'nowrap' }}
       >
-        <Flex align="center" gap={8} style={{ minWidth: 0, flex: 1 }}>
-          <span
-            className="session-tag-code"
-            style={{
-              backgroundColor: isFull ? '#8E8E93' : T.black,
-              color: T.white,
-              fontWeight: 700,
-              fontSize: 12,
-              letterSpacing: 0.3,
-              padding: '3px 9px',
-              borderRadius: 8,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              lineHeight: '18px',
-              flexShrink: 0,
-            }}
-          >
-            {session.classCode}
-          </span>
-
-          <span
-            className="session-time-slot"
-            style={{
-              fontSize: screens.md ? 14.5 : 14,
-              fontWeight: 700,
-              color: T.black,
-              letterSpacing: -0.3,
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            }}
-          >
-            {session.timeSlot}
-          </span>
-        </Flex>
+        <span
+          className="session-tag-code"
+          style={{
+            backgroundColor: isFull ? '#8E8E93' : T.black,
+            color: T.white,
+            fontWeight: 700,
+            fontSize: 12.5,
+            letterSpacing: 0.3,
+            padding: '4px 11px',
+            borderRadius: 8,
+            display: 'inline-block',
+            lineHeight: '18px',
+            maxWidth: '100%',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+          title={session.classCode}
+        >
+          {session.classCode}
+        </span>
 
         {/* Pill trạng thái */}
         <span
@@ -92,9 +81,9 @@ const CustomerSessionCard = memo(function CustomerSessionCard({ session, onRegis
             gap: 6,
             backgroundColor: !isFull ? '#ECFDF3' : '#F4F4F6',
             color: !isFull ? '#15803D' : T.gray3,
-            padding: '3px 10px',
+            padding: '4px 11px',
             borderRadius: 999,
-            fontSize: 11.5,
+            fontSize: 12,
             fontWeight: 600,
             whiteSpace: 'nowrap',
             flexShrink: 0,
@@ -115,55 +104,80 @@ const CustomerSessionCard = memo(function CustomerSessionCard({ session, onRegis
         </span>
       </Flex>
 
-      {/* ── Hàng 2: Lịch các buổi học (Tối đa 4 buổi / 1 dòng, buổi thứ 5 tự động xuống dòng) ── */}
+      {/* ── Hàng 2: Lịch các buổi học đồng bộ 100% (Lưới 2 cột: mỗi ô gồm Buổi X + Ngày DD/MM + Khung giờ) ── */}
       <div
         className="session-dates-grid"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-          columnGap: 6,
-          rowGap: 8,
-          marginBottom: 14,
+          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+          gap: 10,
+          marginBottom: 16,
           flex: 1,
           alignContent: 'start',
         }}
       >
-        {sortedDates.map((d, i) => (
+        {lessons.map((lesson, i) => (
           <div
             key={i}
             className="session-date-box"
             style={{
               background: '#FAFAFC',
               border: '1px solid #ECECEE',
-              borderRadius: 10,
-              padding: '6px 4px',
-              textAlign: 'center',
+              borderRadius: 12,
+              padding: '9px 11px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 5,
               transition: 'all 0.2s ease',
             }}
           >
+            <Flex justify="space-between" align="center" gap={6}>
+              <span
+                style={{
+                  fontSize: 11.5,
+                  color: T.gray3,
+                  fontWeight: 600,
+                  lineHeight: 1.2,
+                }}
+              >
+                Buổi {lesson.lessonNumber}
+              </span>
+              <span
+                style={{
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  color: T.black,
+                  lineHeight: 1.2,
+                  letterSpacing: -0.2,
+                }}
+              >
+                {dayjs(lesson.date).format('DD/MM')}
+              </span>
+            </Flex>
+
             <div
               style={{
-                fontSize: 10.5,
-                color: T.gray3,
-                fontWeight: 500,
-                lineHeight: 1.2,
-                marginBottom: 2,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              Buổi {i + 1}
-            </div>
-            <div
-              style={{
-                fontSize: 12.5,
-                fontWeight: 700,
-                color: T.black,
-                lineHeight: 1.25,
+                fontSize: 12,
+                fontWeight: 600,
+                color: '#3A3A3C',
+                background: '#FFFFFF',
+                border: '1px solid #E5E5EA',
+                borderRadius: 7,
+                padding: '3px 8px',
+                textAlign: 'center',
+                lineHeight: 1.35,
                 letterSpacing: -0.2,
                 whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 5,
               }}
             >
-              {dayjs(d).format('DD/MM')}
+              <ClockCircleOutlined style={{ fontSize: 11, color: '#8E8E93', flexShrink: 0 }} />
+              <span>{lesson.timeSlot || session.timeSlot}</span>
             </div>
           </div>
         ))}
@@ -175,9 +189,9 @@ const CustomerSessionCard = memo(function CustomerSessionCard({ session, onRegis
         align="center"
         style={{
           marginTop: 'auto',
-          paddingTop: 11,
+          paddingTop: 12,
           borderTop: '1px solid #F2F2F7',
-          fontSize: 12.5,
+          fontSize: 13,
           lineHeight: 1.4,
         }}
       >
@@ -194,7 +208,7 @@ const CustomerSessionCard = memo(function CustomerSessionCard({ session, onRegis
             style={{
               color: '#7E22CE',
               fontWeight: 600,
-              fontSize: 12.5,
+              fontSize: 13,
               display: 'inline-flex',
               alignItems: 'center',
               gap: 4,
@@ -205,7 +219,7 @@ const CustomerSessionCard = memo(function CustomerSessionCard({ session, onRegis
             <ArrowRightOutlined className="session-card-cta-arrow" style={{ fontSize: 11, transition: 'transform 0.2s ease' }} />
           </span>
         ) : (
-          <span style={{ color: T.gray3, fontSize: 12, fontWeight: 500 }}>
+          <span style={{ color: T.gray3, fontSize: 12.5, fontWeight: 500 }}>
             {cfg.label}
           </span>
         )}

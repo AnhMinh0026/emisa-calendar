@@ -1,10 +1,319 @@
 import { useMemo, useEffect } from 'react';
-import { Form, Input, InputNumber, Select, DatePicker, Flex, Grid, Switch, Typography, App } from 'antd';
+import {
+  Form,
+  Input,
+  InputNumber,
+  Select,
+  DatePicker,
+  Button,
+  Flex,
+  Grid,
+  Switch,
+  Typography,
+  App,
+} from 'antd';
+import {
+  PlusOutlined,
+  DeleteOutlined,
+  CalendarOutlined,
+  ClockCircleOutlined,
+} from '@ant-design/icons';
 import dayjs from 'dayjs';
 import ResponsiveModal from '../common/ResponsiveModal';
-import { buildDisabledDate } from '../../utils/formatters';
+import { buildDisabledDate, getSessionScheduleGroups } from '../../utils/formatters';
 
 const { Text } = Typography;
+
+const TIME_SLOT_REGEX = /^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$/;
+
+const createEmptyGroup = (idSuffix = Date.now()) => ({
+  id: `group-${idSuffix}-${Math.random().toString(36).slice(2, 6)}`,
+  studyDates: [],
+  timeSlot: '',
+});
+
+/**
+ * Custom Form Control quản lý danh sách các dòng [Chọn các ngày học] + [Khung giờ học]
+ * Tách khỏi Form.List của Antd để tránh hoàn toàn lỗi nhân bản input khi Vite Hot-Reload,
+ * đồng thời tích hợp mượt với Form.Item mà không cần setState trong useEffect.
+ */
+function ScheduleGroupsField({ value, onChange, selectedMonth, isDesktop }) {
+  const groups = useMemo(
+    () => (Array.isArray(value) && value.length > 0 ? value : [createEmptyGroup(1)]),
+    [value]
+  );
+
+  const handleAddGroup = () => {
+    onChange?.([...groups, createEmptyGroup(groups.length + 1)]);
+  };
+
+  const handleRemoveGroup = (index) => {
+    if (groups.length <= 1) return;
+    onChange?.(groups.filter((_, idx) => idx !== index));
+  };
+
+  const handleUpdateGroup = (index, patch) => {
+    onChange?.(
+      groups.map((g, idx) => (idx === index ? { ...g, ...patch } : g))
+    );
+  };
+
+  // Xem trước trực tiếp thứ tự các buổi học (Buổi 1, Buổi 2, Buổi 3, Buổi 4...) kèm Ngày + Khung giờ
+  const previewLessons = useMemo(() => {
+    const items = [];
+    groups.forEach((g) => {
+      if (!g) return;
+      const slot = (g.timeSlot || '').trim();
+      (g.studyDates || []).forEach((d) => {
+        if (d && dayjs(d).isValid()) {
+          items.push({
+            date: dayjs(d),
+            timeSlot: slot,
+          });
+        }
+      });
+    });
+    items.sort((a, b) => a.date.valueOf() - b.date.valueOf());
+    return items.map((item, idx) => ({
+      ...item,
+      lessonNumber: idx + 1,
+    }));
+  }, [groups]);
+
+  return (
+    <div>
+      <Flex
+        justify="space-between"
+        align="center"
+        style={{ marginBottom: 8 }}
+      >
+        <div>
+          <Text strong style={{ fontSize: 13.5, color: '#0F172A' }}>
+            Ngày học &amp; Khung giờ
+          </Text>
+          {groups.length > 1 && (
+            <span
+              style={{
+                marginLeft: 8,
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: '#1E4DB7',
+                background: '#EFF6FF',
+                padding: '2px 8px',
+                borderRadius: 999,
+              }}
+            >
+              {groups.length} khung giờ
+            </span>
+          )}
+        </div>
+
+        <Button
+          type="dashed"
+          size="small"
+          icon={<PlusOutlined />}
+          onClick={handleAddGroup}
+          style={{
+            fontSize: 12.5,
+            fontWeight: 600,
+            borderRadius: 7,
+            color: '#1E4DB7',
+            borderColor: '#93C5FD',
+            background: '#EFF6FF',
+          }}
+          id="btn-add-schedule-group"
+        >
+          Thêm khung giờ khác
+        </Button>
+      </Flex>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {groups.map((group, index) => {
+          const isMulti = groups.length > 1;
+          return (
+            <div
+              key={group.id || index}
+              style={{
+                background: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderRadius: 10,
+                padding: '12px',
+              }}
+            >
+              {isMulti && (
+                <Flex
+                  justify="space-between"
+                  align="center"
+                  style={{ marginBottom: 8 }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: '#1E4DB7',
+                      textTransform: 'uppercase',
+                      letterSpacing: 0.3,
+                    }}
+                  >
+                    Khung giờ #{index + 1}
+                  </Text>
+                  <Button
+                    type="text"
+                    danger
+                    size="small"
+                    icon={<DeleteOutlined />}
+                    onClick={() => handleRemoveGroup(index)}
+                    style={{ height: 22, padding: '0 6px', fontSize: 12 }}
+                  >
+                    Xóa
+                  </Button>
+                </Flex>
+              )}
+
+              <Flex
+                gap={10}
+                vertical={!isDesktop}
+                align={isDesktop ? 'flex-start' : 'stretch'}
+              >
+                {/* Ô 1: Chọn các ngày học (VD: Ngày 2, 9) */}
+                <div style={{ flex: 3, minWidth: 0 }}>
+                  <div
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: 500,
+                      color: '#334155',
+                      marginBottom: 5,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 5,
+                    }}
+                  >
+                    <CalendarOutlined style={{ color: '#64748B', fontSize: 12 }} />
+                    <span>Chọn các ngày học</span>
+                  </div>
+                  <DatePicker
+                    multiple
+                    format="DD/MM"
+                    disabled={!selectedMonth}
+                    disabledDate={buildDisabledDate(selectedMonth)}
+                    value={group.studyDates || []}
+                    onChange={(dates) =>
+                      handleUpdateGroup(index, { studyDates: dates || [] })
+                    }
+                    placeholder={
+                      selectedMonth ? 'VD: Chọn ngày 02, 09...' : 'Chọn tháng trước...'
+                    }
+                    style={{ width: '100%' }}
+                    id={index === 0 ? 'input-study-dates' : `input-study-dates-${index}`}
+                    allowClear
+                  />
+                </div>
+
+                {/* Ô 2: Nhập khung giờ của các ngày đó (VD: 09:30 - 11:45) */}
+                <div style={{ flex: 2, minWidth: isDesktop ? 165 : 0 }}>
+                  <div
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: 500,
+                      color: '#334155',
+                      marginBottom: 5,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 5,
+                    }}
+                  >
+                    <ClockCircleOutlined style={{ color: '#64748B', fontSize: 12 }} />
+                    <span>Khung giờ học</span>
+                  </div>
+                  <Input
+                    value={group.timeSlot || ''}
+                    onChange={(e) =>
+                      handleUpdateGroup(index, { timeSlot: e.target.value })
+                    }
+                    placeholder="VD: 09:30 - 11:45"
+                    maxLength={17}
+                    id={index === 0 ? 'input-time-slot' : `input-time-slot-${index}`}
+                  />
+                </div>
+              </Flex>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ fontSize: 12, color: '#64748B', marginTop: 6 }}>
+        {!selectedMonth
+          ? 'Chọn khóa học và tháng học trước để bật lịch chọn ngày.'
+          : groups.length === 1
+            ? 'Nếu lớp có các ngày học ở khung giờ khác (VD: Ngày 2, 9 học 09:30 - 11:45; Ngày 3, 10 học 14:15 - 16:30), hãy bấm "+ Thêm khung giờ khác".'
+            : 'Hệ thống sẽ tự động gộp và sắp xếp các ngày theo đúng thứ tự Buổi 1, Buổi 2, Buổi 3...'}
+      </div>
+
+      {/* ── Xem trước trực quan các ô Buổi 1, Buổi 2, Buổi 3, Buổi 4... ── */}
+      {previewLessons.length > 0 && (
+        <div
+          style={{
+            background: '#FFFFFF',
+            border: '1px solid #CBD5E1',
+            borderRadius: 10,
+            padding: '10px 12px',
+            marginTop: 12,
+          }}
+        >
+          <Flex justify="space-between" align="center" style={{ marginBottom: 8 }}>
+            <Text style={{ fontSize: 12.5, fontWeight: 600, color: '#0F172A' }}>
+              Xem trước thẻ lịch học ({previewLessons.length} buổi)
+            </Text>
+            <Text type="secondary" style={{ fontSize: 11.5 }}>
+              Tự động xếp theo ngày
+            </Text>
+          </Flex>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              gap: 6,
+            }}
+          >
+            {previewLessons.map((lesson, idx) => (
+              <div
+                key={idx}
+                style={{
+                  background: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: 8,
+                  padding: '6px 9px',
+                  textAlign: 'center',
+                }}
+              >
+                <Flex justify="space-between" align="center" style={{ marginBottom: 3 }}>
+                  <span style={{ fontSize: 10.5, color: '#64748B', fontWeight: 600 }}>
+                    Buổi {lesson.lessonNumber}
+                  </span>
+                  <span style={{ fontSize: 12.5, fontWeight: 700, color: '#0F172A' }}>
+                    {lesson.date.format('DD/MM')}
+                  </span>
+                </Flex>
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color: lesson.timeSlot ? '#1E4DB7' : '#94A3B8',
+                    background: lesson.timeSlot ? '#EFF6FF' : '#F1F5F9',
+                    borderRadius: 5,
+                    padding: '2px 6px',
+                  }}
+                >
+                  {lesson.timeSlot || 'Chưa nhập giờ'}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * Modal / Drawer Thêm hoặc Chỉnh sửa Lớp học
@@ -36,13 +345,22 @@ export default function SessionFormModal({
   useEffect(() => {
     if (!open) return;
     if (editTarget) {
+      const existingGroups = getSessionScheduleGroups(editTarget);
+      const mappedGroups =
+        existingGroups.length > 0
+          ? existingGroups.map((g, idx) => ({
+              id: `edit-group-${idx}-${Date.now()}`,
+              timeSlot: g.timeSlot ?? '',
+              studyDates: (g.studyDates ?? []).map((d) => dayjs(d)),
+            }))
+          : [createEmptyGroup(1)];
+
       form.setFieldsValue({
         campaignId: editTarget.campaignId?._id ?? editTarget.campaignId,
         campaignMonth: editTarget.campaignMonth,
         classCode: editTarget.classCode ?? '',
-        timeSlot: editTarget.timeSlot ?? '',
         maxCapacity: editTarget.maxCapacity,
-        studyDates: (editTarget.studyDates ?? []).map((d) => dayjs(d)),
+        scheduleGroups: mappedGroups,
         isPublicVisible: !editTarget.isHidden,
       });
     } else {
@@ -51,20 +369,30 @@ export default function SessionFormModal({
         campaignId: defaultCampaignId ?? undefined,
         campaignMonth: defaultMonth ?? undefined,
         classCode: '',
-        timeSlot: '',
         maxCapacity: null,
-        studyDates: [],
+        scheduleGroups: [createEmptyGroup(1)],
         isPublicVisible: true,
       });
     }
   }, [open, editTarget, defaultCampaignId, defaultMonth, form]);
 
+  const clearAllGroupDates = () => {
+    const currentGroups = form.getFieldValue('scheduleGroups') || [createEmptyGroup(1)];
+    form.setFieldsValue({
+      scheduleGroups: currentGroups.map((g) => ({
+        ...g,
+        studyDates: [],
+      })),
+    });
+  };
+
   const onCampaignChange = () => {
-    form.setFieldsValue({ campaignMonth: undefined, studyDates: [] });
+    form.setFieldsValue({ campaignMonth: undefined });
+    clearAllGroupDates();
   };
 
   const onMonthChange = () => {
-    form.setFieldsValue({ studyDates: [] });
+    clearAllGroupDates();
   };
 
   const handleClose = () => {
@@ -80,19 +408,52 @@ export default function SessionFormModal({
       return;
     }
 
-    const rawDates = values.studyDates;
-    if (!rawDates || rawDates.length === 0) {
-      message.error('Vui lòng chọn ít nhất một ngày học.');
+    const groups = values.scheduleGroups || [];
+    if (groups.length === 0) {
+      message.error('Vui lòng nhập ít nhất một lịch học.');
       return;
     }
+
+    for (let i = 0; i < groups.length; i++) {
+      const g = groups[i];
+      const slot = (g.timeSlot || '').trim();
+      const dates = g.studyDates || [];
+      const labelPrefix = groups.length > 1 ? `Khung giờ #${i + 1}: ` : '';
+
+      if (!dates.length) {
+        message.error(`${labelPrefix}Vui lòng chọn ít nhất một ngày học.`);
+        return;
+      }
+      if (!slot) {
+        message.error(`${labelPrefix}Vui lòng nhập khung giờ học.`);
+        return;
+      }
+      if (!TIME_SLOT_REGEX.test(slot)) {
+        message.error(
+          `${labelPrefix}Khung giờ "${slot}" chưa đúng định dạng 'HH:mm - HH:mm' (VD: 09:30 - 11:45).`
+        );
+        return;
+      }
+    }
+
+    const normalizedGroups = groups.map((g) => ({
+      timeSlot: (g.timeSlot || '').trim(),
+      studyDates: (g.studyDates || []).map((d) => dayjs(d).format('YYYY-MM-DD')),
+    }));
+
+    const combinedTimeSlot = [...new Set(normalizedGroups.map((g) => g.timeSlot))].join(' | ');
+    const combinedStudyDates = [
+      ...new Set(normalizedGroups.flatMap((g) => g.studyDates)),
+    ].sort();
 
     onSubmit({
       campaignId: values.campaignId,
       campaignMonth: values.campaignMonth,
       classCode: values.classCode.trim().toUpperCase(),
-      timeSlot: values.timeSlot.trim(),
       maxCapacity: values.maxCapacity,
-      studyDates: rawDates.map((d) => dayjs(d).format('YYYY-MM-DD')),
+      scheduleGroups: normalizedGroups,
+      timeSlot: combinedTimeSlot,
+      studyDates: combinedStudyDates,
       isHidden: !values.isPublicVisible,
     });
   };
@@ -106,18 +467,19 @@ export default function SessionFormModal({
       submitText={editTarget ? 'Lưu thay đổi' : 'Tạo mới'}
       submitting={submitting}
       submitButtonId="drawer-btn-submit-session"
-      width={540}
+      width={580}
     >
       <Form
         form={form}
         layout="vertical"
-        style={{ marginTop: screens.md ? 16 : 8 }}
+        style={{ marginTop: screens.md ? 14 : 8 }}
         requiredMark="optional"
       >
         <Form.Item
           name="campaignId"
           label="Khóa học"
           rules={[{ required: true, message: 'Vui lòng chọn khóa học.' }]}
+          style={{ marginBottom: 14 }}
         >
           <Select
             placeholder="Chọn khóa học..."
@@ -135,6 +497,7 @@ export default function SessionFormModal({
           label="Tháng học"
           rules={[{ required: true, message: 'Vui lòng chọn tháng.' }]}
           extra={!selectedCampaignId ? 'Chọn khóa học trước để xem các tháng có sẵn.' : undefined}
+          style={{ marginBottom: 14 }}
         >
           <Select
             placeholder={selectedCampaignId ? 'Chọn tháng...' : '— Chọn khóa học trước —'}
@@ -150,12 +513,12 @@ export default function SessionFormModal({
           <Form.Item
             name="classCode"
             label="Mã lớp"
-            style={{ flex: 1 }}
+            style={{ flex: 1, marginBottom: 16 }}
             rules={[{ required: true, message: 'Nhập mã lớp.' }]}
           >
             <Input
-              placeholder="VD: K02, ÔN-01"
-              maxLength={20}
+              placeholder="VD: K02, 1:1-TIÊN"
+              maxLength={30}
               style={{ textTransform: 'uppercase' }}
               id="input-class-code"
             />
@@ -164,63 +527,23 @@ export default function SessionFormModal({
           <Form.Item
             name="maxCapacity"
             label="Sĩ số tối đa"
-            style={{ flex: 1 }}
+            style={{ flex: 1, marginBottom: 16 }}
             rules={[{ required: true, message: 'Nhập sĩ số.' }]}
           >
             <InputNumber
               min={1}
               max={999}
               style={{ width: '100%' }}
-              placeholder="VD: 15"
+              placeholder="VD: 4"
               id="input-max-capacity"
             />
           </Form.Item>
         </Flex>
 
-        <Form.Item
-          name="timeSlot"
-          label="Khung giờ học"
-          rules={[
-            { required: true, message: 'Nhập khung giờ.' },
-            {
-              pattern: /^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$/,
-              message: "Định dạng: 'HH:mm - HH:mm' (VD: 18:00 - 20:00)",
-            },
-          ]}
-        >
-          <Input
-            placeholder="VD: 18:00 - 20:00"
-            maxLength={15}
-            id="input-time-slot"
-          />
-        </Form.Item>
-
-        <Form.Item
-          name="studyDates"
-          label="Ngày học"
-          extra={
-            !selectedMonth
-              ? 'Chọn tháng trước để mở DatePicker.'
-              : `Chỉ có thể chọn ngày trong tháng ${selectedMonth}.`
-          }
-          rules={[
-            {
-              required: true,
-              type: 'array',
-              min: 1,
-              message: 'Vui lòng chọn ít nhất một ngày học.',
-            },
-          ]}
-        >
-          <DatePicker
-            multiple
-            format="DD/MM/YYYY"
-            disabled={!selectedMonth}
-            disabledDate={buildDisabledDate(selectedMonth)}
-            placeholder="Chọn các ngày học..."
-            style={{ width: '100%' }}
-            id="input-study-dates"
-            allowClear
+        <Form.Item name="scheduleGroups" style={{ marginBottom: 16 }}>
+          <ScheduleGroupsField
+            selectedMonth={selectedMonth}
+            isDesktop={Boolean(screens.sm)}
           />
         </Form.Item>
 

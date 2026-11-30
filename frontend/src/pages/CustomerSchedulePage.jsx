@@ -282,12 +282,12 @@ export default function CustomerSchedulePage() {
         ) : (
           <Row
             gutter={[
-              { xs: 12, sm: 12, md: 16 },
-              { xs: 12, sm: 12, md: 16 },
+              { xs: 14, sm: 16, md: 18, lg: 20 },
+              { xs: 14, sm: 16, md: 18, lg: 20 },
             ]}
           >
             {displaySessions.map((session) => (
-              <Col key={session._id} xs={24} sm={24} md={12} lg={8} xl={6}>
+              <Col key={session._id} xs={24} sm={24} md={12} lg={8} xl={8}>
                 <CustomerSessionCard
                   session={session}
                   onRegister={setRegisterSession}

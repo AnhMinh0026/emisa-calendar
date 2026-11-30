@@ -19,7 +19,11 @@ import { EyeOutlined, EditOutlined, DeleteOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import api from "../services/api";
 import { SESSION_STATUS_OPTIONS, T } from "../constants";
-import { groupSessionsByCampaign } from "../utils/formatters";
+import {
+  groupSessionsByCampaign,
+  getSessionScheduleGroups,
+  getSessionFlatLessons,
+} from "../utils/formatters";
 import useDebounce from "../hooks/useDebounce";
 import PageHeader from "../components/common/PageHeader";
 import FilterToolbar from "../components/common/FilterToolbar";
@@ -356,58 +360,130 @@ export default function SessionPage() {
         title: "Khung giờ",
         dataIndex: "timeSlot",
         key: "timeSlot",
-        width: 155,
-        render: (val) => (
-          <span
-            style={{
-              fontWeight: 600,
-              fontSize: 13.5,
-              color: T.black,
-              letterSpacing: -0.2,
-            }}
-          >
-            {val}
-          </span>
-        ),
+        width: 170,
+        render: (val, record) => {
+          const groups = getSessionScheduleGroups(record);
+          if (groups.length <= 1) {
+            return (
+              <span
+                style={{
+                  fontWeight: 600,
+                  fontSize: 13.5,
+                  color: T.black,
+                  letterSpacing: -0.2,
+                }}
+              >
+                {groups[0]?.timeSlot || val}
+              </span>
+            );
+          }
+
+          return (
+            <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+              {groups.map((g, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    fontWeight: 600,
+                    fontSize: 13,
+                    color: T.black,
+                    letterSpacing: -0.2,
+                    lineHeight: 1.35,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {g.timeSlot}
+                </div>
+              ))}
+            </div>
+          );
+        },
       },
       {
         title: "Lịch ngày học",
         key: "studyDates",
-        width: 240,
+        width: 280,
         render: (_, record) => {
-          const sortedDates = [...(record.studyDates ?? [])].sort(
-            (a, b) => new Date(a) - new Date(b),
-          );
-          if (sortedDates.length === 0) return <Text type="secondary">—</Text>;
+          const groups = getSessionScheduleGroups(record);
+          const lessons = getSessionFlatLessons(record);
+          if (lessons.length === 0) return <Text type="secondary">—</Text>;
+
+          if (groups.length <= 1) {
+            return (
+              <Tooltip
+                title={lessons
+                  .map(
+                    (l) =>
+                      `Buổi ${l.lessonNumber}: ${dayjs(l.date).format("DD/MM/YYYY")} (${l.timeSlot})`,
+                  )
+                  .join(" · ")}
+              >
+                <div style={{ fontSize: 13, lineHeight: 1.5 }}>
+                  <span style={{ color: T.black, fontWeight: 600 }}>
+                    {lessons.map((l, index) => (
+                      <span key={index} style={{ whiteSpace: "nowrap" }}>
+                        {dayjs(l.date).format("DD/MM")}
+                        {index < lessons.length - 1 && (
+                          <span
+                            style={{
+                              color: "#C7C7CC",
+                              fontWeight: 400,
+                              margin: "0 5px",
+                            }}
+                          >
+                            ·
+                          </span>
+                        )}
+                      </span>
+                    ))}
+                  </span>
+                  <span
+                    style={{ color: "#8E8E93", fontSize: 12, marginLeft: 6 }}
+                  >
+                    ({lessons.length} buổi)
+                  </span>
+                </div>
+              </Tooltip>
+            );
+          }
 
           return (
             <Tooltip
-              title={sortedDates
-                .map((d) => dayjs(d).format("DD/MM/YYYY"))
-                .join(" · ")}
+              title={lessons
+                .map(
+                  (l) =>
+                    `Buổi ${l.lessonNumber}: ${dayjs(l.date).format("DD/MM/YYYY")} (${l.timeSlot})`,
+                )
+                .join(" | ")}
             >
-              <div style={{ fontSize: 13, lineHeight: 1.5 }}>
-                <span style={{ color: T.black, fontWeight: 600 }}>
-                  {sortedDates.map((date, index) => (
-                    <span key={index} style={{ whiteSpace: "nowrap" }}>
-                      {dayjs(date).format("DD/MM")}
-                      {index < sortedDates.length - 1 && (
-                        <span
-                          style={{
-                            color: "#C7C7CC",
-                            fontWeight: 400,
-                            margin: "0 5px",
-                          }}
-                        >
-                          ·
-                        </span>
-                      )}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                {lessons.map((l, idx) => (
+                  <span
+                    key={idx}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      background: "#F8FAFC",
+                      border: "1px solid #E2E8F0",
+                      borderRadius: 6,
+                      padding: "2px 7px",
+                      fontSize: 12,
+                      lineHeight: 1.35,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    <span style={{ color: "#64748B", fontSize: 11 }}>
+                      B{l.lessonNumber}:
                     </span>
-                  ))}
-                </span>
-                <span style={{ color: "#8E8E93", fontSize: 12, marginLeft: 6 }}>
-                  ({sortedDates.length} buổi)
-                </span>
+                    <strong style={{ color: T.black }}>
+                      {dayjs(l.date).format("DD/MM")}
+                    </strong>
+                    <span style={{ color: "#475569", fontSize: 11 }}>
+                      ({String(l.timeSlot).replace(/\s*-\s*/g, "-")})
+                    </span>
+                  </span>
+                ))}
               </div>
             </Tooltip>
           );

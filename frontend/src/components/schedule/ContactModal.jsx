@@ -8,9 +8,18 @@ import {
   Grid,
   message,
 } from "antd";
-import { FacebookFilled, CopyOutlined, CheckOutlined } from "@ant-design/icons";
+import {
+  FacebookFilled,
+  CopyOutlined,
+  CheckOutlined,
+  ClockCircleOutlined,
+} from "@ant-design/icons";
 import dayjs from "dayjs";
 import { T } from "../../constants";
+import {
+  getSessionScheduleGroups,
+  getSessionFlatLessons,
+} from "../../utils/formatters";
 
 const { Text } = Typography;
 
@@ -31,6 +40,9 @@ const ContactModal = memo(function ContactModal({
   const hasFB = !!contactLinks?.facebook?.trim();
   const hasZalo = !!contactLinks?.zalo?.trim();
 
+  const scheduleGroups = getSessionScheduleGroups(session);
+  const isMultiGroup = scheduleGroups.length > 1;
+  const lessons = getSessionFlatLessons(session);
   const sortedDates = [...(session?.studyDates ?? [])].sort(
     (a, b) => new Date(a) - new Date(b),
   );
@@ -42,6 +54,21 @@ const ContactModal = memo(function ContactModal({
   // Chuẩn bị nội dung tin nhắn mẫu để khách hàng dán trực tiếp vào khung chat tư vấn
   const buildCopyText = useCallback(() => {
     if (!session) return "";
+    if (isMultiGroup) {
+      const lessonLines = lessons.map(
+        (l) =>
+          `  • Buổi ${l.lessonNumber}: Ngày ${dayjs(l.date).format("DD/MM/YYYY")} (${l.timeSlot})`,
+      );
+      const lines = [
+        "Xin chào, mình muốn đăng ký lớp học:",
+        courseTitle ? `- Khóa học: ${courseTitle}` : null,
+        `- Mã lớp: ${session.classCode}${session.campaignMonth ? ` (Tháng ${session.campaignMonth})` : ""}`,
+        "- Lịch học chi tiết:",
+        ...lessonLines,
+      ].filter(Boolean);
+      return lines.join("\n");
+    }
+
     const fullDates = sortedDates
       .map((d) => dayjs(d).format("DD/MM/YYYY"))
       .join(", ");
@@ -49,11 +76,11 @@ const ContactModal = memo(function ContactModal({
       "Xin chào, mình muốn đăng ký lớp học:",
       courseTitle ? `- Khóa học: ${courseTitle}` : null,
       `- Mã lớp: ${session.classCode}${session.campaignMonth ? ` (Tháng ${session.campaignMonth})` : ""}`,
-      `- Giờ học: ${session.timeSlot}`,
+      `- Giờ học: ${scheduleGroups[0]?.timeSlot || session.timeSlot}`,
       `- Ngày học: ${fullDates}`,
     ].filter(Boolean);
     return lines.join("\n");
-  }, [session, sortedDates, courseTitle]);
+  }, [session, isMultiGroup, lessons, scheduleGroups, sortedDates, courseTitle]);
 
   const copyToClipboard = useCallback(
     async (showNotice = true) => {
@@ -231,122 +258,70 @@ const ContactModal = memo(function ContactModal({
                 )}
               </Flex>
 
-              {/* ── Hàng 2: Khung giờ học & Lịch khai giảng (Chia 2 ô ngang hàng) ── */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: session.campaignMonth
-                    ? "repeat(2, minmax(0, 1fr))"
-                    : "1fr",
-                  gap: 8,
-                  marginBottom: sortedDates.length > 0 ? 10 : 0,
-                }}
-              >
-                <div
-                  style={{
-                    background: T.white,
-                    border: "1px solid #ECECEE",
-                    borderRadius: 12,
-                    padding: "8px 12px",
-                  }}
-                >
-                  <div
-                    style={{
-                      fontSize: 11.5,
-                      color: T.gray3,
-                      marginBottom: 2,
-                    }}
-                  >
-                    Khung giờ học
-                  </div>
-                  <div
-                    style={{
-                      fontSize: isMobile ? 13.5 : 14,
-                      fontWeight: 700,
-                      color: T.black,
-                      letterSpacing: -0.2,
-                    }}
-                  >
-                    {session.timeSlot}
-                  </div>
-                </div>
-
-                {session.campaignMonth && (
-                  <div
-                    style={{
-                      background: T.white,
-                      border: "1px solid #ECECEE",
-                      borderRadius: 12,
-                      padding: "8px 12px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: 11.5,
-                        color: T.gray3,
-                        marginBottom: 2,
-                      }}
-                    >
-                      Lịch khai giảng
-                    </div>
-                    <div
-                      style={{
-                        fontSize: isMobile ? 13.5 : 14,
-                        fontWeight: 700,
-                        color: T.black,
-                        letterSpacing: -0.2,
-                      }}
-                    >
-                      Tháng {session.campaignMonth}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* ── Hàng 3: Lưới các buổi học (Tối đa 4 buổi/dòng, buổi thứ 5 tự xuống dòng) ── */}
-              {sortedDates.length > 0 && (
+              {/* ── Hàng 2: Lưới các buổi học đồng bộ 100% (2 buổi / hàng, mỗi ô có Ngày + Khung giờ) ── */}
+              {lessons.length > 0 && (
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-                    columnGap: 6,
-                    rowGap: 8,
+                    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                    gap: 8,
                   }}
                 >
-                  {sortedDates.map((d, i) => (
+                  {lessons.map((lesson, i) => (
                     <div
                       key={i}
                       style={{
                         background: T.white,
                         border: "1px solid #ECECEE",
-                        borderRadius: 10,
-                        padding: "6px 4px",
-                        textAlign: "center",
+                        borderRadius: 11,
+                        padding: "8px 10px",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 4,
                       }}
                     >
+                      <Flex justify="space-between" align="center" gap={4}>
+                        <span
+                          style={{
+                            fontSize: 11.5,
+                            color: T.gray3,
+                            fontWeight: 600,
+                          }}
+                        >
+                          Buổi {lesson.lessonNumber}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 13.5,
+                            fontWeight: 700,
+                            color: T.black,
+                            letterSpacing: -0.2,
+                          }}
+                        >
+                          {dayjs(lesson.date).format("DD/MM")}
+                        </span>
+                      </Flex>
+
                       <div
                         style={{
-                          fontSize: 10.5,
-                          color: T.gray3,
-                          fontWeight: 500,
-                          lineHeight: 1.2,
-                          marginBottom: 2,
-                          whiteSpace: "nowrap",
+                          fontSize: 12,
+                          fontWeight: 600,
+                          color: "#3A3A3C",
+                          background: "#FAFAFC",
+                          border: "1px solid #E5E5EA",
+                          borderRadius: 6,
+                          padding: "3px 8px",
+                          textAlign: "center",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 5,
                         }}
                       >
-                        Buổi {i + 1}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: 12.5,
-                          fontWeight: 700,
-                          color: T.black,
-                          lineHeight: 1.25,
-                          letterSpacing: -0.2,
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {dayjs(d).format("DD/MM")}
+                        <ClockCircleOutlined
+                          style={{ fontSize: 11, color: "#8E8E93" }}
+                        />
+                        <span>{lesson.timeSlot || session.timeSlot}</span>
                       </div>
                     </div>
                   ))}

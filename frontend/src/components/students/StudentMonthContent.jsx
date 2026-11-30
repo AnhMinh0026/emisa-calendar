@@ -7,7 +7,7 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { T } from '../../constants';
-import { fmtMoney } from '../../utils/formatters';
+import { fmtMoney, getSessionFlatLessons, getSessionScheduleGroups } from '../../utils/formatters';
 import { ClassCodeTag, PaymentStatusTag, SessionStatusTag } from '../common/StatusTags';
 
 const { Text } = Typography;
@@ -151,6 +151,9 @@ const ClassStudentSection = memo(function ClassStudentSection({
 }) {
   const { session, students } = sessionGroup;
   const unpaidCount = students.filter((s) => !s.isFullyPaid).length;
+  const scheduleGroups = getSessionScheduleGroups(session);
+  const isMultiGroup = scheduleGroups.length > 1;
+  const lessons = getSessionFlatLessons(session);
   const sortedDates = [...(session.studyDates ?? [])].sort((a, b) => new Date(a) - new Date(b));
   const canAddMore =
     session.status === 'open' && (session.currentBooked ?? 0) < (session.maxCapacity ?? 0);
@@ -248,17 +251,25 @@ const ClassStudentSection = memo(function ClassStudentSection({
               </Flex>
             </Flex>
 
-            {sortedDates.length > 0 && (
+            {lessons.length > 0 && (
               <div
                 style={{
                   marginTop: 5,
                   fontSize: 12,
                   color: '#64748B',
-                  lineHeight: 1.3,
+                  lineHeight: 1.4,
                 }}
               >
-                Lịch học: <span style={{ color: '#334155', fontWeight: 500 }}>
-                  {sortedDates.map((d) => dayjs(d).format('DD/MM')).join(' · ')}
+                Lịch học:{' '}
+                <span style={{ color: '#334155', fontWeight: 500 }}>
+                  {isMultiGroup
+                    ? lessons
+                        .map(
+                          (l) =>
+                            `B${l.lessonNumber} ${dayjs(l.date).format('DD/MM')} (${String(l.timeSlot).replace(/\s*-\s*/g, '-')})`
+                        )
+                        .join(' · ')
+                    : sortedDates.map((d) => dayjs(d).format('DD/MM')).join(' · ')}
                 </span>
               </div>
             )}
@@ -273,15 +284,24 @@ const ClassStudentSection = memo(function ClassStudentSection({
                 muted={session.status !== 'open'}
               />
 
-              <span style={{ fontWeight: 700, fontSize: 13.5, color: T.black, letterSpacing: -0.2 }}>
-                {session.timeSlot}
-              </span>
+              {!isMultiGroup && (
+                <span style={{ fontWeight: 700, fontSize: 13.5, color: T.black, letterSpacing: -0.2 }}>
+                  {session.timeSlot}
+                </span>
+              )}
 
-              {sortedDates.length > 0 && (
+              {lessons.length > 0 && (
                 <>
-                  <span style={{ color: '#D1D1D6' }}>|</span>
+                  {!isMultiGroup && <span style={{ color: '#D1D1D6' }}>|</span>}
                   <span style={{ fontSize: 12.5, color: '#52525B', fontWeight: 500 }}>
-                    {sortedDates.map((d) => dayjs(d).format('DD/MM')).join(' · ')}
+                    {isMultiGroup
+                      ? lessons
+                          .map(
+                            (l) =>
+                              `Buổi ${l.lessonNumber}: ${dayjs(l.date).format('DD/MM')} (${String(l.timeSlot).replace(/\s*-\s*/g, '-')})`
+                          )
+                          .join(' · ')
+                      : sortedDates.map((d) => dayjs(d).format('DD/MM')).join(' · ')}
                   </span>
                 </>
               )}

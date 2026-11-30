@@ -27,7 +27,13 @@ import {
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import api from "../../services/api";
-import { fmtMoney, moneyFormatter, moneyParser } from "../../utils/formatters";
+import {
+  fmtMoney,
+  moneyFormatter,
+  moneyParser,
+  getSessionScheduleGroups,
+  getSessionFlatLessons,
+} from "../../utils/formatters";
 import ResponsiveModal from "../common/ResponsiveModal";
 import {
   ClassCodeTag,
@@ -278,10 +284,12 @@ export default function SessionDetailModal({
     100,
   );
 
-  const sortedStudyDates = [...(session?.studyDates ?? [])]
-    .map((d) => dayjs(d))
-    .filter((d) => d.isValid())
-    .sort((a, b) => a.valueOf() - b.valueOf());
+  const scheduleGroups = useMemo(
+    () => getSessionScheduleGroups(session),
+    [session],
+  );
+  const isMultiGroup = scheduleGroups.length > 1;
+  const lessons = useMemo(() => getSessionFlatLessons(session), [session]);
 
   const detailTitle = session ? (
     <Flex align="center" gap={8} wrap="wrap">
@@ -437,27 +445,44 @@ export default function SessionDetailModal({
               gap={6}
               style={{ color: "#64748B", fontSize: 13 }}
             >
-              {/* <ClockCircleOutlined /> */}
               <span style={{ fontWeight: 500 }}>Giờ học</span>
             </Flex>
-            {session.month && (
-              <span style={{ fontSize: 12, color: "#64748B", fontWeight: 500 }}>
-                Tháng {session.month}
+            {isMultiGroup && (
+              <span style={{ fontSize: 12, color: "#1E4DB7", fontWeight: 600 }}>
+                {scheduleGroups.length} khung giờ
               </span>
             )}
           </Flex>
 
-          <div
-            style={{
-              fontSize: 20,
-              fontWeight: 700,
-              color: "#0F172A",
-              letterSpacing: "0.2px",
-              lineHeight: 1.2,
-            }}
-          >
-            {session.timeSlot || "—"}
-          </div>
+          {isMultiGroup ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              {scheduleGroups.map((g, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    fontSize: 14.5,
+                    fontWeight: 700,
+                    color: "#0F172A",
+                    lineHeight: 1.3,
+                  }}
+                >
+                  {g.timeSlot}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div
+              style={{
+                fontSize: 20,
+                fontWeight: 700,
+                color: "#0F172A",
+                letterSpacing: "0.2px",
+                lineHeight: 1.2,
+              }}
+            >
+              {scheduleGroups[0]?.timeSlot || session.timeSlot || "—"}
+            </div>
+          )}
         </div>
 
         {/* 3. Card Ngày học */}
@@ -479,40 +504,78 @@ export default function SessionDetailModal({
               gap={6}
               style={{ color: "#64748B", fontSize: 13 }}
             >
-              {/* <CalendarOutlined /> */}
-              <span style={{ fontWeight: 500 }}>Ngày học</span>
+              <span style={{ fontWeight: 500 }}>Lịch các buổi học</span>
             </Flex>
             <span style={{ fontSize: 12, color: "#64748B", fontWeight: 500 }}>
-              {sortedStudyDates.length} buổi
+              {lessons.length} buổi
             </span>
           </Flex>
 
-          <Flex gap={6} wrap="wrap" align="center">
-            {sortedStudyDates.length > 0 ? (
-              sortedStudyDates.map((d, idx) => (
-                <span
+          {lessons.length > 0 ? (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+                gap: 6,
+              }}
+            >
+              {lessons.map((l, idx) => (
+                <div
                   key={idx}
                   style={{
-                    display: "inline-block",
-                    padding: "3px 10px",
-                    borderRadius: 6,
+                    padding: "5px 4px",
+                    borderRadius: 7,
                     background: "#FFFFFF",
                     border: "1px solid #CBD5E1",
-                    color: "#0F172A",
-                    fontSize: 13,
-                    fontWeight: 600,
-                    lineHeight: 1.3,
+                    textAlign: "center",
                   }}
                 >
-                  {d.format("DD/MM")}
-                </span>
-              ))
-            ) : (
-              <Text type="secondary" style={{ fontSize: 13 }}>
-                Chưa có lịch ngày học
-              </Text>
-            )}
-          </Flex>
+                  <div
+                    style={{
+                      fontSize: 10,
+                      color: "#64748B",
+                      fontWeight: 500,
+                      lineHeight: 1.2,
+                    }}
+                  >
+                    Buổi {l.lessonNumber}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      color: "#0F172A",
+                      lineHeight: 1.25,
+                    }}
+                  >
+                    {dayjs(l.date).format("DD/MM")}
+                  </div>
+                  {isMultiGroup && l.timeSlot && (
+                    <div
+                      style={{
+                        fontSize: 9.5,
+                        fontWeight: 600,
+                        color: "#475569",
+                        background: "#F1F5F9",
+                        borderRadius: 4,
+                        padding: "1px 2px",
+                        marginTop: 2,
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {String(l.timeSlot).replace(/\s*-\s*/g, "-")}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Text type="secondary" style={{ fontSize: 13 }}>
+              Chưa có lịch ngày học
+            </Text>
+          )}
         </div>
       </div>
 

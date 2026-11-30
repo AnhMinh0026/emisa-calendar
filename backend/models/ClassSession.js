@@ -52,6 +52,25 @@ const studentSchema = new mongoose.Schema(
   { _id: true }
 );
 
+const scheduleGroupSchema = new mongoose.Schema(
+  {
+    timeSlot: {
+      type: String,
+      required: [true, 'Khung giờ học là bắt buộc'],
+      trim: true,
+    },
+    studyDates: {
+      type: [Date],
+      required: [true, 'Danh sách ngày học là bắt buộc'],
+      validate: {
+        validator: (arr) => Array.isArray(arr) && arr.length > 0,
+        message: 'Mỗi khung giờ phải có ít nhất một ngày học',
+      },
+    },
+  },
+  { _id: false }
+);
+
 const classSessionSchema = new mongoose.Schema(
   {
     campaignId: {
@@ -88,6 +107,18 @@ const classSessionSchema = new mongoose.Schema(
       type: String,
       required: [true, 'timeSlot là bắt buộc'],
       trim: true,
+    },
+
+    /**
+     * scheduleGroups: Cho phép 1 mã lớp có nhiều cặp (Khung giờ + Các ngày học).
+     * VD:
+     *   - Nhóm 1: 09:30 - 11:45 (Ngày 02, 09)
+     *   - Nhóm 2: 14:15 - 16:30 (Ngày 03, 10)
+     * Vẫn đồng bộ tự động ra `timeSlot` và `studyDates` ở cấp root để tương thích ngược.
+     */
+    scheduleGroups: {
+      type: [scheduleGroupSchema],
+      default: [],
     },
 
     maxCapacity: {
