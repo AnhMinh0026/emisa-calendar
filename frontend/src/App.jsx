@@ -7,12 +7,14 @@ import 'dayjs/locale/vi';
 import ProtectedRoute from './components/ProtectedRoute';
 import CustomerSchedulePage from './pages/CustomerSchedulePage';
 
-// Lazy-load các trang Admin & Login để tối ưu tốc độ tải trang chủ khách hàng
+// Lazy-load các trang Admin, Login & Feedback để tối ưu tốc độ tải trang chủ khách hàng
 const MainLayout = lazy(() => import('./layouts/MainLayout'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
+const CustomerFeedbackPage = lazy(() => import('./pages/CustomerFeedbackPage'));
 const CampaignPage = lazy(() => import('./pages/CampaignPage'));
 const SessionPage = lazy(() => import('./pages/SessionPage'));
 const StudentPage = lazy(() => import('./pages/StudentPage'));
+const FeedbackPage = lazy(() => import('./pages/FeedbackPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
 // Cấu hình dayjs dùng locale tiếng Việt toàn cục
@@ -36,6 +38,8 @@ export default function App() {
             {/* ── 1. Public Routes ── */}
             <Route path="/" element={<CustomerSchedulePage />} />
             <Route path="/schedule" element={<CustomerSchedulePage />} />
+            <Route path="/feedback" element={<CustomerFeedbackPage />} />
+            <Route path="/feedbacks" element={<CustomerFeedbackPage />} />
             <Route path="/login" element={<LoginPage />} />
 
             {/* ── 2. Admin Routes (Prefix /admin): Bảo vệ bởi ProtectedRoute ── */}
@@ -51,6 +55,7 @@ export default function App() {
               <Route path="campaigns" element={<CampaignPage />} />
               <Route path="sessions" element={<SessionPage />} />
               <Route path="students" element={<StudentPage />} />
+              <Route path="feedbacks" element={<FeedbackPage />} />
               <Route path="settings" element={<SettingsPage />} />
             </Route>
 

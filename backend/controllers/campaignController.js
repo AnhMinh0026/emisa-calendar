@@ -53,11 +53,37 @@ const parseAndValidateMonths = (rawMonths) => {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
+// HELPER: parseOptionalNumber — Chuẩn hóa trường số tùy chọn (cho phép null/rỗng)
+// ─────────────────────────────────────────────────────────────────────────────
+const parseOptionalNumber = (val, { min = 0, fieldName = 'Giá trị' } = {}) => {
+  if (val === undefined) return { provided: false };
+  if (val === null || val === '') return { provided: true, value: null };
+  const num = Number(val);
+  if (Number.isNaN(num) || num < min) {
+    return {
+      provided: true,
+      error: `${fieldName} phải là số hợp lệ (>= ${min}).`,
+    };
+  }
+  return { provided: true, value: num };
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
 // createCampaign — POST /api/campaigns
 // ─────────────────────────────────────────────────────────────────────────────
 const createCampaign = async (req, res) => {
   try {
-    const { title, description, months, isHidden, thumbnailUrl, thumbnailPublicId } = req.body;
+    const {
+      title,
+      description,
+      price,
+      totalSessions,
+      classSize,
+      months,
+      isHidden,
+      thumbnailUrl,
+      thumbnailPublicId,
+    } = req.body;
 
     if (!title || !months) {
       return res.status(400).json({
@@ -71,9 +97,22 @@ const createCampaign = async (req, res) => {
       return res.status(400).json({ success: false, message: validated.error });
     }
 
+    const parsedPrice = parseOptionalNumber(price, { min: 0, fieldName: 'Giá khóa học' });
+    if (parsedPrice.error) {
+      return res.status(400).json({ success: false, message: parsedPrice.error });
+    }
+
+    const parsedSessions = parseOptionalNumber(totalSessions, { min: 1, fieldName: 'Số buổi học' });
+    if (parsedSessions.error) {
+      return res.status(400).json({ success: false, message: parsedSessions.error });
+    }
+
     const campaign = await CourseCampaign.create({
       title,
       description,
+      price: parsedPrice.provided ? parsedPrice.value : null,
+      totalSessions: parsedSessions.provided ? parsedSessions.value : null,
+      classSize: typeof classSize === 'string' ? classSize.trim() : '',
       months: validated.months,
       isHidden: isHidden !== undefined ? Boolean(isHidden) : false,
       thumbnailUrl: typeof thumbnailUrl === 'string' ? thumbnailUrl.trim() : '',
@@ -126,14 +165,41 @@ const updateCampaign = async (req, res) => {
       return res.status(400).json({ success: false, message: 'ID khóa học không hợp lệ.' });
     }
 
-    const { title, description, months, isHidden, thumbnailUrl, thumbnailPublicId } = req.body;
+    const {
+      title,
+      description,
+      price,
+      totalSessions,
+      classSize,
+      months,
+      isHidden,
+      thumbnailUrl,
+      thumbnailPublicId,
+    } = req.body;
     const updateFields = {};
 
     if (title             !== undefined) updateFields.title             = title;
     if (description       !== undefined) updateFields.description       = description;
+    if (classSize         !== undefined) updateFields.classSize         = typeof classSize === 'string' ? classSize.trim() : '';
     if (isHidden          !== undefined) updateFields.isHidden          = Boolean(isHidden);
     if (thumbnailUrl      !== undefined) updateFields.thumbnailUrl      = typeof thumbnailUrl === 'string' ? thumbnailUrl.trim() : '';
     if (thumbnailPublicId !== undefined) updateFields.thumbnailPublicId = typeof thumbnailPublicId === 'string' ? thumbnailPublicId.trim() : '';
+
+    const parsedPrice = parseOptionalNumber(price, { min: 0, fieldName: 'Giá khóa học' });
+    if (parsedPrice.error) {
+      return res.status(400).json({ success: false, message: parsedPrice.error });
+    }
+    if (parsedPrice.provided) {
+      updateFields.price = parsedPrice.value;
+    }
+
+    const parsedSessions = parseOptionalNumber(totalSessions, { min: 1, fieldName: 'Số buổi học' });
+    if (parsedSessions.error) {
+      return res.status(400).json({ success: false, message: parsedSessions.error });
+    }
+    if (parsedSessions.provided) {
+      updateFields.totalSessions = parsedSessions.value;
+    }
 
     const current = await CourseCampaign.findById(id).lean();
     if (!current) {

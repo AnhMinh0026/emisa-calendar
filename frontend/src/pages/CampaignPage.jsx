@@ -17,6 +17,7 @@ import { EditOutlined, DeleteOutlined, PictureOutlined } from "@ant-design/icons
 import dayjs from "dayjs";
 import api from "../services/api";
 import { MONTH_OPTIONS, T } from "../constants";
+import { fmtMoney } from "../utils/formatters";
 import useDebounce from "../hooks/useDebounce";
 import PageHeader from "../components/common/PageHeader";
 import FilterToolbar from "../components/common/FilterToolbar";
@@ -319,9 +320,51 @@ export default function CampaignPage() {
         ),
       },
       {
+        title: "Học phí & Quy mô",
+        key: "courseMeta",
+        width: 195,
+        render: (_, record) => {
+          const hasPrice = record.price !== null && record.price !== undefined;
+          const hasSessions =
+            record.totalSessions !== null && record.totalSessions !== undefined;
+          const hasClassSize = Boolean(record.classSize?.trim());
+
+          if (!hasPrice && !hasSessions && !hasClassSize) {
+            return <Text type="secondary">—</Text>;
+          }
+
+          return (
+            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              {hasPrice && (
+                <Text
+                  strong
+                  style={{
+                    color: T.black,
+                    fontSize: 13.5,
+                    letterSpacing: -0.2,
+                  }}
+                >
+                  {fmtMoney(record.price)}
+                </Text>
+              )}
+              {(hasSessions || hasClassSize) && (
+                <span style={{ color: "#6E6E73", fontSize: 12 }}>
+                  {[
+                    hasSessions ? `${record.totalSessions} buổi` : null,
+                    hasClassSize ? record.classSize.trim() : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              )}
+            </div>
+          );
+        },
+      },
+      {
         title: "Mô tả chi tiết",
         dataIndex: "description",
-        width: 200,
+        width: 210,
         key: "description",
         ellipsis: true,
         render: (text) =>
@@ -488,7 +531,7 @@ export default function CampaignPage() {
               pageSizeOptions: ["10", "20", "50"],
               style: { padding: "0 16px", margin: "12px 0" },
             }}
-            scroll={{ x: 800 }}
+            scroll={{ x: 1050 }}
             size="middle"
             locale={{
               emptyText: hasActiveFilter

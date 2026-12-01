@@ -206,7 +206,7 @@ const CustomerSessionCard = memo(function CustomerSessionCard({ session, onRegis
           <span
             className="session-card-cta"
             style={{
-              color: '#7E22CE',
+              color: '#A85D6E',
               fontWeight: 600,
               fontSize: 13,
               display: 'inline-flex',

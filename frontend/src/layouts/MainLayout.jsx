@@ -10,6 +10,7 @@ import {
   LogoutOutlined,
   ExportOutlined,
   TeamOutlined,
+  PictureOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 
@@ -37,6 +38,11 @@ const menuItems = [
     key: '/admin/students',
     icon: <TeamOutlined />,
     label: 'Quản lý học viên',
+  },
+  {
+    key: '/admin/feedbacks',
+    icon: <PictureOutlined />,
+    label: 'Quản lý feedback',
   },
   {
     key: '/admin/settings',

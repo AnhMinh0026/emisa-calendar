@@ -8,6 +8,7 @@ import {
   EyeInvisibleOutlined,
 } from '@ant-design/icons';
 import { T } from '../../constants';
+import { fmtMoney } from '../../utils/formatters';
 
 const PAGE_SIZE = 10;
 
@@ -196,11 +197,62 @@ const CampaignMobileCard = memo(function CampaignMobileCard({
         </Dropdown>
       </Flex>
 
+      {/* Thông số khóa học: Học phí, Số buổi, Quy mô lớp */}
+      {(record.price != null || record.totalSessions != null || record.classSize?.trim()) && (
+        <Flex
+          align="center"
+          gap={8}
+          wrap="wrap"
+          style={{ marginTop: 10 }}
+        >
+          {record.price != null && (
+            <span
+              style={{
+                fontWeight: 700,
+                fontSize: 14,
+                color: T.black,
+                letterSpacing: -0.2,
+              }}
+            >
+              {fmtMoney(record.price)}
+            </span>
+          )}
+          {record.totalSessions != null && (
+            <span
+              style={{
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: '#3A3A3C',
+                background: '#F5F5F7',
+                padding: '2px 8px',
+                borderRadius: 6,
+              }}
+            >
+              {record.totalSessions} buổi
+            </span>
+          )}
+          {record.classSize?.trim() && (
+            <span
+              style={{
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: '#3A3A3C',
+                background: '#F5F5F7',
+                padding: '2px 8px',
+                borderRadius: 6,
+              }}
+            >
+              {record.classSize.trim()}
+            </span>
+          )}
+        </Flex>
+      )}
+
       {/* Mô tả */}
       {record.description?.trim() && (
         <div
           style={{
-            marginTop: 6,
+            marginTop: 8,
             color: '#6E6E73',
             fontSize: 13,
             lineHeight: 1.5,

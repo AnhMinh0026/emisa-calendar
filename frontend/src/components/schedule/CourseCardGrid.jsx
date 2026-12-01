@@ -1,11 +1,8 @@
 import { memo, useMemo, useState } from "react";
-import { Row, Col, Typography, Flex, Grid, Input } from "antd";
-import {
-  ArrowRightOutlined,
-  CalendarOutlined,
-  SearchOutlined,
-} from "@ant-design/icons";
+import { Row, Col, Typography, Grid, Input } from "antd";
+import { CalendarOutlined, SearchOutlined } from "@ant-design/icons";
 import { T } from "../../constants";
+import { fmtMoney } from "../../utils/formatters";
 
 const { Title, Text } = Typography;
 
@@ -22,27 +19,86 @@ const normalizeText = (str = "") =>
     .trim();
 
 /**
- * Rút gọn danh sách tháng ['09/2026', '10/2026', '11/2026', '12/2026']
- * thành dạng ngắn gọn trên 1 dòng: Tháng 09 · 10 · 11 · 12 /2026
+ * Định dạng thông minh danh sách tháng khai giảng để KHÔNG BAO GIỜ bị tràn dòng
+ * dù khóa học có 1 tháng hay 10–12 tháng:
+ *  - 1–3 tháng cùng năm:   Tháng 09 · 10 · 11 /2026
+ *  - 2 tháng khác năm:     Tháng 12/2026 · 01/2027
+ *  - Liên tiếp (>= 4 tháng, hoặc >= 3 tháng khác năm):
+ *      + Cùng năm:         Tháng 01 – 10 /2027
+ *      + Khác năm:         Tháng 10/2026 – 07/2027
+ *  - Không liên tiếp nhiều tháng:
+ *      + Hiện 2 tháng đầu + badge "+N tháng"
  */
-const formatMonthList = (monthKeys) => {
+const formatMonthSummary = (monthKeys) => {
   if (!monthKeys || monthKeys.length === 0) return null;
 
-  const sorted = [...monthKeys].sort((a, b) => {
+  const uniqueSorted = [...new Set(monthKeys)].sort((a, b) => {
     const [mA, yA] = String(a).split("/").map(Number);
     const [mB, yB] = String(b).split("/").map(Number);
     return yA !== yB ? yA - yB : mA - mB;
   });
 
-  const parsed = sorted.map((mk) => {
-    const [mm, yyyy] = String(mk).split("/");
-    return { raw: mk, mm: mm || mk, yyyy: yyyy || "" };
+  const parsed = uniqueSorted.map((mk) => {
+    const [mmRaw, yyyyRaw] = String(mk).split("/");
+    const mNum = Number(mmRaw);
+    const yNum = Number(yyyyRaw);
+    return {
+      raw: mk,
+      mm: mmRaw || mk,
+      yyyy: yyyyRaw || "",
+      absIndex: !Number.isNaN(mNum) && !Number.isNaN(yNum) ? yNum * 12 + (mNum - 1) : null,
+    };
   });
 
   const years = [...new Set(parsed.map((p) => p.yyyy).filter(Boolean))];
   const sameYear = years.length === 1;
+  const fullTooltip = parsed.map((p) => `Tháng ${p.raw}`).join(", ");
 
-  return { items: parsed, sameYear, year: sameYear ? years[0] : null };
+  const isConsecutive =
+    parsed.length >= 2 &&
+    parsed.every((p, idx) =>
+      idx === 0
+        ? p.absIndex !== null
+        : p.absIndex !== null &&
+        parsed[idx - 1].absIndex !== null &&
+        p.absIndex === parsed[idx - 1].absIndex + 1,
+    );
+
+  // Trường hợp nhiều tháng liên tiếp -> rút gọn thành khoảng "Tháng 01 – 10 /2027"
+  if (isConsecutive && (parsed.length >= 4 || (!sameYear && parsed.length >= 3))) {
+    return {
+      mode: "range",
+      first: parsed[0],
+      last: parsed[parsed.length - 1],
+      sameYear,
+      year: sameYear ? years[0] : null,
+      total: parsed.length,
+      fullTooltip,
+    };
+  }
+
+  // Trường hợp nhiều tháng không liên tiếp -> hiện tối đa 2 tháng đầu + "+N tháng"
+  if (parsed.length >= 4 || (!sameYear && parsed.length >= 3)) {
+    return {
+      mode: "truncated",
+      visibleItems: parsed.slice(0, 2),
+      extraCount: parsed.length - 2,
+      sameYear,
+      year: sameYear ? years[0] : null,
+      total: parsed.length,
+      fullTooltip,
+    };
+  }
+
+  // 1–3 tháng gọn gàng
+  return {
+    mode: "list",
+    items: parsed,
+    sameYear,
+    year: sameYear ? years[0] : null,
+    total: parsed.length,
+    fullTooltip,
+  };
 };
 
 /**
@@ -54,7 +110,7 @@ const CourseCard = memo(function CourseCard({
   onSelect,
   isMobile,
 }) {
-  const monthInfo = formatMonthList(monthKeys);
+  const monthInfo = formatMonthSummary(monthKeys);
   const hasThumbnail = Boolean(campaign.thumbnailUrl?.trim());
 
   return (
@@ -163,44 +219,130 @@ const CourseCard = memo(function CourseCard({
         }}
       >
         <div>
-          {/* Hàng 1: Tên khóa học + Nút mũi tên */}
-          <Flex justify="space-between" align="flex-start" gap={12}>
-            <Title
-              level={4}
-              style={{
-                margin: 0,
-                fontSize: isMobile ? 17 : 18.5,
-                fontWeight: 700,
-                color: T.black,
-                letterSpacing: -0.35,
-                lineHeight: 1.35,
-                flex: 1,
-              }}
-            >
-              {campaign.title}
-            </Title>
+          {/* Hàng 1: Tên khóa học gọn gàng toàn chiều ngang */}
+          <Title
+            level={4}
+            style={{
+              margin: 0,
+              fontSize: isMobile ? 17.5 : 19,
+              fontWeight: 700,
+              color: T.black,
+              letterSpacing: -0.35,
+              lineHeight: 1.35,
+            }}
+          >
+            {campaign.title}
+          </Title>
 
-            <div
-              className="home-course-card-arrow"
-              style={{
-                width: isMobile ? 30 : 32,
-                height: isMobile ? 30 : 32,
-                borderRadius: "50%",
-                background: "#F4F4F6",
-                color: T.black,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-                marginTop: 1,
-                transition: "all 0.22s ease",
-              }}
-            >
-              <ArrowRightOutlined style={{ fontSize: 12 }} />
-            </div>
-          </Flex>
+          {/* Hàng 2: Thông số khóa học kiểu Typography tối giản (không icon, không khung hộp lồng nhau) */}
+          {(() => {
+            const specs = [
+              campaign.price != null
+                ? {
+                  key: "price",
+                  label: "Học phí",
+                  value: fmtMoney(campaign.price),
+                  highlight: true,
+                }
+                : null,
+              campaign.totalSessions != null
+                ? {
+                  key: "sessions",
+                  label: "Thời lượng",
+                  value: `${campaign.totalSessions} buổi`,
+                  highlight: false,
+                }
+                : null,
+              campaign.classSize?.trim()
+                ? {
+                  key: "classSize",
+                  label: "Quy mô lớp",
+                  value: campaign.classSize.trim(),
+                  highlight: false,
+                }
+                : null,
+            ].filter(Boolean);
 
-          {/* Hàng 2: Mô tả chi tiết */}
+            if (specs.length === 0) return null;
+
+            return (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  rowGap: 10,
+                  marginTop: isMobile ? 12 : 14,
+                  paddingBottom: isMobile ? 12 : 14,
+                  borderBottom: "1px solid #F2F2F7",
+                }}
+              >
+                {specs.map((spec, idx) => (
+                  <div
+                    key={spec.key}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      flex:
+                        spec.key === "classSize"
+                          ? "1 1 auto"
+                          : "0 0 auto",
+                      minWidth: 0,
+                    }}
+                  >
+                    {idx > 0 && (
+                      <div
+                        style={{
+                          width: 1,
+                          height: 26,
+                          background: "#ECECEE",
+                          margin: isMobile ? "0 12px" : "0 16px",
+                          flexShrink: 0,
+                        }}
+                      />
+                    )}
+                    <div style={{ minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 500,
+                          color: "#8E8E93",
+                          lineHeight: 1.25,
+                          marginBottom: 3,
+                          letterSpacing: 0.1,
+                        }}
+                      >
+                        {spec.label}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: spec.highlight
+                            ? isMobile
+                              ? 16
+                              : 17
+                            : isMobile
+                              ? 13.5
+                              : 14,
+                          fontWeight: spec.highlight ? 700 : 600,
+                          color: T.black,
+                          letterSpacing: spec.highlight ? -0.4 : -0.2,
+                          lineHeight: 1.25,
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                        title={spec.value}
+                      >
+                        {spec.value}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+
+          {/* Hàng 3: Mô tả chi tiết */}
           {campaign.description?.trim() && (
             <Text
               style={{
@@ -209,9 +351,9 @@ const CourseCard = memo(function CourseCard({
                 WebkitBoxOrient: "vertical",
                 overflow: "hidden",
                 color: "#6E6E73",
-                fontSize: isMobile ? 13 : 13.8,
-                lineHeight: 1.55,
-                marginTop: 8,
+                fontSize: isMobile ? 13 : 13.5,
+                lineHeight: 1.6,
+                marginTop: isMobile ? 12 : 14,
               }}
             >
               {campaign.description}
@@ -219,35 +361,143 @@ const CourseCard = memo(function CourseCard({
           )}
         </div>
 
-        {/* Hàng 3: Lịch khai giảng & Nút xem lịch */}
+        {/* Hàng 4: Khai giảng (tự rút gọn thông minh khi có nhiều tháng) & Nút Xem lịch gọn tinh tế */}
         <div
           style={{
+            marginTop: isMobile ? 16 : 18,
+            paddingTop: isMobile ? 12 : 14,
+            borderTop: "1px solid #F2F2F7",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            gap: 8,
-            marginTop: isMobile ? 14 : 18,
-            paddingTop: isMobile ? 12 : 14,
-            borderTop: "1px solid #F2F2F7",
-            fontSize: isMobile ? 12.5 : 13,
+            gap: 12,
           }}
         >
           <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              minWidth: 0,
-              flex: 1,
-            }}
+            style={{ minWidth: 0, flex: 1 }}
+            title={monthInfo?.fullTooltip || undefined}
           >
-            {monthInfo ? (
-              <>
-                <span style={{ color: T.gray3, marginRight: 5 }}>
-                  Khai giảng:
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 500,
+                color: "#8E8E93",
+                lineHeight: 1.2,
+                marginBottom: 3,
+              }}
+            >
+              Khai giảng
+            </div>
+
+            {!monthInfo ? (
+              <div
+                style={{
+                  fontSize: isMobile ? 12.5 : 13,
+                  color: T.gray3,
+                  lineHeight: 1.3,
+                }}
+              >
+                Đang cập nhật lịch
+              </div>
+            ) : monthInfo.mode === "range" ? (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  fontSize: isMobile ? 13 : 13.5,
+                  lineHeight: 1.3,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                <span style={{ color: T.black, fontWeight: 600 }}>
+                  Tháng{" "}
+                  {monthInfo.sameYear
+                    ? `${monthInfo.first.mm} – ${monthInfo.last.mm}`
+                    : `${monthInfo.first.raw} – ${monthInfo.last.raw}`}
                 </span>
+                {monthInfo.sameYear && monthInfo.year && (
+                  <span style={{ color: "#8E8E93", fontWeight: 400, fontSize: 12.5 }}>
+                    /{monthInfo.year}
+                  </span>
+                )}
+              </div>
+            ) : monthInfo.mode === "truncated" ? (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  fontSize: isMobile ? 13 : 13.5,
+                  lineHeight: 1.3,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                }}
+              >
+                <span
+                  style={{
+                    color: T.black,
+                    fontWeight: 600,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  Tháng{" "}
+                  {monthInfo.visibleItems.map((item, idx) => (
+                    <span key={item.raw}>
+                      {monthInfo.sameYear ? item.mm : item.raw}
+                      {idx < monthInfo.visibleItems.length - 1 && (
+                        <span
+                          style={{
+                            color: "#C7C7CC",
+                            fontWeight: 400,
+                            margin: "0 4px",
+                          }}
+                        >
+                          ·
+                        </span>
+                      )}
+                    </span>
+                  ))}
+                  {monthInfo.sameYear && monthInfo.year && (
+                    <span
+                      style={{
+                        color: "#8E8E93",
+                        fontWeight: 400,
+                        marginLeft: 3,
+                        fontSize: 12.5,
+                      }}
+                    >
+                      /{monthInfo.year}
+                    </span>
+                  )}
+                </span>
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color: "#6E6E73",
+                    background: "#F4F4F6",
+                    padding: "1px 7px",
+                    borderRadius: 999,
+                    flexShrink: 0,
+                  }}
+                >
+                  +{monthInfo.extraCount}
+                </span>
+              </div>
+            ) : (
+              <div
+                style={{
+                  fontSize: isMobile ? 13 : 13.5,
+                  lineHeight: 1.3,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
                 <span style={{ color: T.black, fontWeight: 600 }}>
                   Tháng{" "}
                   {monthInfo.items.map((item, index) => (
@@ -271,32 +521,44 @@ const CourseCard = memo(function CourseCard({
                 {monthInfo.sameYear && monthInfo.year && (
                   <span
                     style={{
-                      color: T.gray3,
+                      color: "#8E8E93",
                       fontWeight: 400,
                       marginLeft: 3,
-                      fontSize: isMobile ? 12 : 12.5,
+                      fontSize: 12.5,
                     }}
                   >
                     /{monthInfo.year}
                   </span>
                 )}
-              </>
-            ) : (
-              <span style={{ color: T.gray3 }}>Đang cập nhật lịch</span>
+              </div>
             )}
           </div>
 
-          <span
-            className="home-course-card-cta-text"
+          <button
+            type="button"
+            className="home-course-card-cta-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect(campaign._id);
+            }}
             style={{
-              fontSize: 12.5,
-              fontWeight: 600,
-              color: T.black,
               flexShrink: 0,
+              padding: isMobile ? "7px 15px" : "7px 17px",
+              borderRadius: 999,
+              background: "#FDF2F5",
+              color: "#A85D6E",
+              border: "1px solid #F3D5DC",
+              fontSize: isMobile ? 12.5 : 13,
+              fontWeight: 600,
+              letterSpacing: -0.1,
+              cursor: "pointer",
+              lineHeight: 1.35,
+              whiteSpace: "nowrap",
+              transition: "all 0.28s cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           >
             Xem lịch
-          </span>
+          </button>
         </div>
       </div>
     </div>
@@ -309,11 +571,16 @@ const CourseCard = memo(function CourseCard({
 const CourseCardGrid = memo(function CourseCardGrid({
   campaignList,
   grouped,
+  searchQuery: controlledSearch,
+  onSearchChange,
   onSelectCampaign,
 }) {
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.sm;
-  const [searchQuery, setSearchQuery] = useState("");
+  const [internalSearch, setInternalSearch] = useState("");
+  const searchQuery =
+    controlledSearch !== undefined ? controlledSearch : internalSearch;
+  const setSearchQuery = onSearchChange || setInternalSearch;
 
   const filteredCampaigns = useMemo(() => {
     if (!campaignList) return [];
@@ -342,7 +609,7 @@ const CourseCardGrid = memo(function CourseCardGrid({
         : { xs: 24, sm: 12, md: 12, lg: 8, xl: 8 };
 
   return (
-    <div style={{ paddingTop: isMobile ? 16 : 28 }}>
+    <div style={{ paddingTop: isMobile ? 6 : 8 }}>
       {/* Tiêu đề phụ hướng dẫn nhẹ nhàng (Cuộn đi khi lướt trên Mobile) */}
       <div
         style={{
@@ -357,30 +624,30 @@ const CourseCardGrid = memo(function CourseCardGrid({
             fontWeight: 500,
           }}
         >
-          Chọn khóa học bạn quan tâm để xem lịch học chi tiết
+          Chọn khóa học để xem lịch học chi tiết
         </Text>
       </div>
 
-      {/* Thanh tìm kiếm tên khóa học — Sticky trên Mobile nối liền khít ngay dưới tiêu đề lớn LỊCH HỌC */}
+      {/* Thanh tìm kiếm tên khóa học — Sticky trên Mobile nối liền khít ngay dưới Header sticky */}
       <div
         className="home-course-search-sticky"
         style={
           isMobile
             ? {
-                position: "sticky",
-                top: 57,
-                zIndex: 19,
-                margin: "0 -20px 16px",
-                padding: "6px 20px 12px",
-                background: `${T.white}f5`,
-                backdropFilter: "blur(14px)",
-                WebkitBackdropFilter: "blur(14px)",
-                borderBottom: `1px solid ${T.gray1}`,
-              }
+              position: "sticky",
+              top: 57,
+              zIndex: 20,
+              margin: "0 -20px 16px",
+              padding: "8px 20px 12px",
+              background: "rgba(255, 255, 255, 0.9)",
+              backdropFilter: "blur(16px) saturate(160%)",
+              WebkitBackdropFilter: "blur(16px) saturate(160%)",
+              borderBottom: `1px solid ${T.gray1}`,
+            }
             : {
-                maxWidth: 420,
-                margin: "0 auto 28px",
-              }
+              maxWidth: 420,
+              margin: "0 auto 28px",
+            }
         }
       >
         <Input

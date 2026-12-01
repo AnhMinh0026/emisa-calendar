@@ -25,6 +25,27 @@ const courseCampaignSchema = new mongoose.Schema(
       default: '',
     },
 
+    /** Học phí khóa học (VNĐ). VD: 899000, 2500000 */
+    price: {
+      type: Number,
+      default: null,
+      min: [0, 'Giá khóa học không thể âm'],
+    },
+
+    /** Số buổi học của khóa. VD: 4 */
+    totalSessions: {
+      type: Number,
+      default: null,
+      min: [1, 'Số buổi học phải lớn hơn hoặc bằng 1'],
+    },
+
+    /** Quy mô / số học viên trong 1 lớp. VD: '3-4 hv/lớp', '1 hv/lớp (Kèm riêng)' */
+    classSize: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+
     /**
      * months: Mảng các tháng của khóa học.
      * Định dạng chuỗi 'MM/YYYY' — dễ đọc, dễ so sánh.

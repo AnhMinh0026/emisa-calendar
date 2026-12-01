@@ -364,7 +364,7 @@ const getAllSessions = async (req, res) => {
     }
 
     const sessions = await ClassSession.find(filter)
-      .populate('campaignId', 'title months description isHidden thumbnailUrl')
+      .populate('campaignId', 'title months description isHidden thumbnailUrl price totalSessions classSize')
       .sort({ createdAt: -1 })
       .lean();
 
@@ -457,7 +457,7 @@ const createSession = async (req, res) => {
     });
 
     const populatedSession = await ClassSession.findById(session._id)
-      .populate('campaignId', 'title months description isHidden thumbnailUrl')
+      .populate('campaignId', 'title months description isHidden thumbnailUrl price totalSessions classSize')
       .lean();
 
     await AuditLog.create({
@@ -600,7 +600,7 @@ const updateSession = async (req, res) => {
       sessionId,
       { $set: updateFields },
       { new: true, runValidators: true }
-    ).populate('campaignId', 'title months description isHidden thumbnailUrl');
+    ).populate('campaignId', 'title months description isHidden thumbnailUrl price totalSessions classSize');
 
     await AuditLog.create({
       adminId: resolveAdminId(req.body.adminId),
@@ -694,7 +694,7 @@ const bookSlot = async (req, res) => {
         $push: { students: newStudent },
       },
       { new: true, runValidators: true }
-    ).populate('campaignId', 'title months description isHidden thumbnailUrl');
+    ).populate('campaignId', 'title months description isHidden thumbnailUrl price totalSessions classSize');
 
     if (!updatedSession) {
       return res.status(409).json({
@@ -813,7 +813,7 @@ const removeStudent = async (req, res) => {
         $inc: { currentBooked: -1 },
       },
       { new: true, runValidators: true }
-    ).populate('campaignId', 'title months description isHidden thumbnailUrl');
+    ).populate('campaignId', 'title months description isHidden thumbnailUrl price totalSessions classSize');
 
     if (!updatedSession) {
       const session = await ClassSession.findById(sessionId).lean();

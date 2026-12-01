@@ -92,100 +92,191 @@ export default function ScheduleFilterBar({
 
   return (
     <>
-      {/* Sticky Filter Bar (Chỉ hiển thị khi đã chọn 1 khóa học) */}
+      {/* Sticky Filter Bar (Nối liền ngay dưới Header sticky khi đã chọn 1 khóa học) */}
       <div
         style={{
           position: "sticky",
-          top: 0,
-          zIndex: 10,
-          background: `${T.white}f2`,
-          backdropFilter: "blur(14px)",
-          WebkitBackdropFilter: "blur(14px)",
-          paddingTop: 22,
+          top: screens.sm ? 61 : 57,
+          zIndex: 20,
+          background: "rgba(255, 255, 255, 0.9)",
+          backdropFilter: "blur(16px) saturate(160%)",
+          WebkitBackdropFilter: "blur(16px) saturate(160%)",
+          paddingTop: screens.md ? 14 : 10,
           paddingBottom: 0,
           marginBottom: 18,
+          marginLeft: -20,
+          marginRight: -20,
+          paddingLeft: 20,
+          paddingRight: 20,
         }}
       >
-        {/* Tầng 1: Pill Khóa học đang chọn ở chính giữa (kèm ảnh nhỏ nếu có) + nút Đổi khóa học */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            marginBottom: monthList.length > 0 ? 14 : 6,
-          }}
-        >
+        {/* Tầng 1: Nút Quay lại tách riêng rõ ràng (Trái) & Tên Khóa học đang xem */}
+        {screens.md ? (
           <div
-            id="btn-back-to-courses"
-            onClick={onBackToCourses}
-            className="course-trigger-selected"
             style={{
-              display: "inline-flex",
+              display: "grid",
+              gridTemplateColumns: "1fr auto 1fr",
               alignItems: "center",
-              gap: 10,
-              padding: activeCampaign.thumbnailUrl
-                ? "5px 8px 5px 6px"
-                : "7px 8px 7px 16px",
-              borderRadius: 999,
-              background: T.white,
-              border: `1.5px solid ${T.black}`,
-              boxShadow: "0 6px 20px rgba(29, 29, 31, 0.08)",
-              cursor: "pointer",
-              userSelect: "none",
-              maxWidth: "100%",
-              transition: "all 0.22s cubic-bezier(0.4, 0, 0.2, 1)",
+              gap: 12,
+              marginBottom: monthList.length > 0 ? 14 : 10,
             }}
           >
-            {activeCampaign.thumbnailUrl && (
-              <img
-                src={activeCampaign.thumbnailUrl}
-                alt={activeCampaign.title}
+            <div style={{ justifySelf: "start" }}>
+              <button
+                type="button"
+                id="btn-back-to-courses"
+                onClick={onBackToCourses}
+                className="schedule-back-btn"
                 style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: "50%",
-                  objectFit: "cover",
-                  flexShrink: 0,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  height: 38,
+                  padding: "0 16px 0 13px",
+                  borderRadius: 999,
+                  background: "#F5F5F7",
                   border: "1px solid #ECECEE",
+                  color: T.black,
+                  fontSize: 13.5,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  transition: "all 0.24s cubic-bezier(0.22, 1, 0.36, 1)",
                 }}
-              />
-            )}
+              >
+                <ArrowLeftOutlined
+                  className="schedule-back-btn-icon"
+                  style={{ fontSize: 12, transition: "transform 0.24s ease" }}
+                />
+                <span>Quay lại</span>
+              </button>
+            </div>
 
-            <span
-              style={{
-                fontSize: 14.5,
-                fontWeight: 700,
-                color: T.black,
-                letterSpacing: -0.2,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {activeCampaign.title}
-            </span>
-
-            <span
+            <div
               style={{
                 display: "inline-flex",
                 alignItems: "center",
-                gap: 5,
-                padding: "5px 12px",
+                gap: 10,
+                padding: activeCampaign.thumbnailUrl
+                  ? "5px 16px 5px 6px"
+                  : "7px 18px",
                 borderRadius: 999,
-                background: "#F2F2F7",
-                color: T.black,
-                fontSize: 12,
-                fontWeight: 600,
-                flexShrink: 0,
-                transition: "background 0.2s ease",
+                background: T.white,
+                border: "1px solid #ECECEE",
+                boxShadow: "0 2px 10px rgba(0, 0, 0, 0.035)",
+                maxWidth: "100%",
               }}
             >
-              <ArrowLeftOutlined style={{ fontSize: 10 }} />
-              Đổi khóa học
-            </span>
+              {activeCampaign.thumbnailUrl && (
+                <img
+                  src={activeCampaign.thumbnailUrl}
+                  alt={activeCampaign.title}
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: "50%",
+                    objectFit: "cover",
+                    flexShrink: 0,
+                    border: "1px solid #ECECEE",
+                  }}
+                />
+              )}
+              <span
+                style={{
+                  fontSize: 15,
+                  fontWeight: 700,
+                  color: T.black,
+                  letterSpacing: -0.25,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {activeCampaign.title}
+              </span>
+            </div>
+
+            <div />
           </div>
-        </div>
+        ) : (
+          /* Mobile: Nút Quay lại tách riêng rõ ràng dễ bấm bằng ngón cái + Tên khóa học gọn bên cạnh */
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 10,
+              marginBottom: monthList.length > 0 ? 10 : 8,
+            }}
+          >
+            <button
+              type="button"
+              id="btn-back-to-courses"
+              onClick={onBackToCourses}
+              className="schedule-back-btn"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                height: 36,
+                padding: "0 13px 0 11px",
+                borderRadius: 999,
+                background: "#F5F5F7",
+                border: "1px solid #E5E5EA",
+                color: T.black,
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: "pointer",
+                flexShrink: 0,
+                transition: "all 0.2s ease",
+              }}
+            >
+              <ArrowLeftOutlined
+                className="schedule-back-btn-icon"
+                style={{ fontSize: 11.5 }}
+              />
+              <span>Quay lại</span>
+            </button>
+
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                minWidth: 0,
+                flex: 1,
+                justifyContent: "flex-end",
+              }}
+            >
+              {activeCampaign.thumbnailUrl && (
+                <img
+                  src={activeCampaign.thumbnailUrl}
+                  alt={activeCampaign.title}
+                  style={{
+                    width: 24,
+                    height: 24,
+                    borderRadius: "50%",
+                    objectFit: "cover",
+                    flexShrink: 0,
+                    border: "1px solid #ECECEE",
+                  }}
+                />
+              )}
+              <span
+                style={{
+                  fontSize: 14,
+                  fontWeight: 700,
+                  color: T.black,
+                  letterSpacing: -0.2,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {activeCampaign.title}
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Tầng 2: Tháng khai giảng */}
         {monthList.length > 0 && (

@@ -441,7 +441,11 @@ export default function SessionFormModal({
       studyDates: (g.studyDates || []).map((d) => dayjs(d).format('YYYY-MM-DD')),
     }));
 
-    const combinedTimeSlot = [...new Set(normalizedGroups.map((g) => g.timeSlot))].join(' | ');
+    const uniqueSlots = [...new Set(normalizedGroups.map((g) => g.timeSlot))];
+    // Nếu chỉ có 1 khung giờ thì gửi chính khung giờ đó; nếu có nhiều khung giờ thì gửi khung giờ đầu tiên ở trường `timeSlot`
+    // (để không bị lỗi nếu server backend chưa kịp restart và vẫn chạy hàm parseTimeSlot cũ), còn chi tiết đầy đủ nằm trong `scheduleGroups`.
+    const combinedTimeSlot =
+      uniqueSlots.length === 1 ? uniqueSlots[0] : uniqueSlots[0] || '';
     const combinedStudyDates = [
       ...new Set(normalizedGroups.flatMap((g) => g.studyDates)),
     ].sort();

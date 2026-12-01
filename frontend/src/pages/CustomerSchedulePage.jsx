@@ -1,16 +1,17 @@
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useLayoutEffect, useState, useMemo, useCallback, useRef } from "react";
 import { Row, Col, Typography, Flex, Spin, Grid } from "antd";
 import dayjs from "dayjs";
 import api from "../services/api";
 import { T } from "../constants";
 import { groupPublicSessions, parseMonthKey } from "../utils/formatters";
+import PublicNavHeader from "../components/schedule/PublicNavHeader";
 import ScheduleFilterBar from "../components/schedule/ScheduleFilterBar";
 import CourseCardGrid from "../components/schedule/CourseCardGrid";
 import CustomerSessionCard from "../components/schedule/CustomerSessionCard";
 import ContactModal from "../components/schedule/ContactModal";
 import FloatingContactWidget from "../components/schedule/FloatingContactWidget";
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 export default function CustomerSchedulePage() {
   const screens = Grid.useBreakpoint();
@@ -34,9 +35,20 @@ export default function CustomerSchedulePage() {
 
   // Khi mới vào web: selectedCampaignId = null để hiển thị sẵn danh sách khóa học kèm thumbnail
   const [selectedCampaignId, setSelectedCampaignId] = useState(null);
+  const [courseSearch, setCourseSearch] = useState("");
   const [selectedMonth, setSelectedMonth] = useState(null);
   const [filterDate, setFilterDate] = useState(null);
   const [registerSession, setRegisterSession] = useState(null);
+  const [switchingCourse, setSwitchingCourse] = useState(false);
+  const switchTimerRef = useRef(null);
+  const savedHomeScrollRef = useRef(0);
+  const shouldRestoreScrollRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+    };
+  }, []);
 
   // ── Gọi song song (Parallel Fetch) + SWR Cache ─────────────────────────────
   useEffect(() => {
@@ -175,14 +187,50 @@ export default function CustomerSchedulePage() {
     [parsedActiveMonth],
   );
 
-  const handleSelectCampaign = useCallback((id) => {
-    setSelectedCampaignId(id);
-    setSelectedMonth(null);
-    setFilterDate(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  const scrollToInstant = useCallback((top = 0) => {
+    try {
+      window.scrollTo({ top, left: 0, behavior: "instant" });
+    } catch {
+      window.scrollTo(0, top);
+    }
   }, []);
 
+  // Khôi phục chính xác vị trí cuộn cũ của danh sách khóa học TRƯỚC KHI trình duyệt vẽ khung hình (không chớp giật)
+  useLayoutEffect(() => {
+    if (!activeCampaign && !loading && !switchingCourse && shouldRestoreScrollRef.current) {
+      shouldRestoreScrollRef.current = false;
+      const targetY = savedHomeScrollRef.current || 0;
+      scrollToInstant(targetY);
+    }
+  }, [activeCampaign, loading, switchingCourse, scrollToInstant]);
+
+  const handleSelectCampaign = useCallback(
+    (id) => {
+      if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+      // Lưu lại vị trí đang lướt trên danh sách khóa học trước khi mở trang lịch
+      savedHomeScrollRef.current =
+        window.scrollY || document.documentElement.scrollTop || 0;
+      shouldRestoreScrollRef.current = false;
+
+      // Đưa viewport về đầu trang ngay lập tức (không giật kéo ngược từ cuối trang trên Mobile)
+      scrollToInstant(0);
+      setSwitchingCourse(true);
+      setSelectedCampaignId(id);
+      setSelectedMonth(null);
+      setFilterDate(null);
+
+      // Giữ nhịp loading nhẹ để trang ổn định ở đầu rồi hiện lịch học mượt mà từ trên xuống
+      switchTimerRef.current = setTimeout(() => {
+        setSwitchingCourse(false);
+      }, 280);
+    },
+    [scrollToInstant],
+  );
+
   const handleBackToCourses = useCallback(() => {
+    if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+    shouldRestoreScrollRef.current = true;
+    setSwitchingCourse(false);
     setSelectedCampaignId(null);
     setSelectedMonth(null);
     setFilterDate(null);
@@ -202,46 +250,11 @@ export default function CustomerSchedulePage() {
           '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif',
       }}
     >
-      {/* Page Header — Trên Mobile khi đang ở danh sách khóa học sẽ sticky giữ lại tiêu đề Lịch Học */}
-      <div
-        style={{
-          background: isMobile && !activeCampaign ? `${T.white}f5` : T.white,
-          backdropFilter: isMobile && !activeCampaign ? "blur(14px)" : undefined,
-          WebkitBackdropFilter:
-            isMobile && !activeCampaign ? "blur(14px)" : undefined,
-          borderBottom:
-            isMobile && !activeCampaign ? "none" : `1px solid ${T.gray1}`,
-          height: isMobile && !activeCampaign ? 58 : undefined,
-          display: isMobile && !activeCampaign ? "flex" : "block",
-          alignItems: isMobile && !activeCampaign ? "center" : undefined,
-          justifyContent: isMobile && !activeCampaign ? "center" : undefined,
-          padding:
-            isMobile && !activeCampaign
-              ? "0 20px"
-              : isMobile
-                ? "18px 20px 14px"
-                : "44px 24px 32px",
-          textAlign: "center",
-          position: isMobile && !activeCampaign ? "sticky" : "relative",
-          top: isMobile && !activeCampaign ? 0 : undefined,
-          zIndex: isMobile && !activeCampaign ? 20 : undefined,
-        }}
-      >
-        <Title
-          level={1}
-          style={{
-            color: T.black,
-            margin: 0,
-            fontWeight: 700,
-            fontSize: isMobile ? 28 : "clamp(32px, 5vw, 48px)",
-            letterSpacing: isMobile ? -1 : -1.5,
-            lineHeight: 1.15,
-            fontFamily: "inherit",
-          }}
-        >
-          Lịch Học
-        </Title>
-      </div>
+      {/* Page Header kèm chuyển trang Lịch học / Feedback */}
+      <PublicNavHeader
+        title="Lịch Học"
+        activeTab="schedule"
+      />
 
       <div style={{ maxWidth: 1240, margin: "0 auto", padding: "0 20px 64px" }}>
         <ScheduleFilterBar
@@ -250,7 +263,7 @@ export default function CustomerSchedulePage() {
           monthList={monthList}
           activeMonth={activeMonth}
           onSelectMonth={handleSelectMonth}
-          loading={loading}
+          loading={loading || switchingCourse}
           sessionCount={displaySessions.length}
           filterDate={filterDate}
           onChangeFilterDate={setFilterDate}
@@ -259,19 +272,37 @@ export default function CustomerSchedulePage() {
         />
 
         {/* Nội dung chính */}
-        {loading ? (
-          <Flex justify="center" style={{ padding: "80px 0" }}>
+        {loading || switchingCourse ? (
+          <Flex
+            vertical
+            align="center"
+            justify="center"
+            gap={12}
+            style={{ padding: isMobile ? "72px 0" : "96px 0" }}
+          >
             <Spin size="large" />
+            {switchingCourse && (
+              <Text style={{ color: T.gray3, fontSize: 13.5, fontWeight: 500 }}>
+                Đang tải lịch học...
+              </Text>
+            )}
           </Flex>
         ) : !activeCampaign ? (
-          /* Khi mới vào trang (hoặc bấm Đổi khóa học): Hiển thị sẵn lưới các thẻ Khóa học kèm Thumbnail để lướt chọn */
-          <CourseCardGrid
-            campaignList={campaignList}
-            grouped={grouped}
-            onSelectCampaign={handleSelectCampaign}
-          />
+          /* Khi mới vào trang (hoặc bấm Quay lại): Hiển thị sẵn lưới các thẻ Khóa học kèm Thumbnail để lướt chọn */
+          <div>
+            <CourseCardGrid
+              campaignList={campaignList}
+              grouped={grouped}
+              searchQuery={courseSearch}
+              onSearchChange={setCourseSearch}
+              onSelectCampaign={handleSelectCampaign}
+            />
+          </div>
         ) : displaySessions.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "80px 0" }}>
+          <div
+            className="schedule-view-enter"
+            style={{ textAlign: "center", padding: "80px 0" }}
+          >
             <div style={{ fontSize: 40, marginBottom: 12 }}>📭</div>
             <Text style={{ color: T.gray3, fontSize: 15 }}>
               {filterDate
@@ -280,21 +311,26 @@ export default function CustomerSchedulePage() {
             </Text>
           </div>
         ) : (
-          <Row
-            gutter={[
-              { xs: 14, sm: 16, md: 18, lg: 20 },
-              { xs: 14, sm: 16, md: 18, lg: 20 },
-            ]}
+          <div
+            key={`${activeCampaignId}-${activeMonth}`}
+            className="schedule-view-enter"
           >
-            {displaySessions.map((session) => (
-              <Col key={session._id} xs={24} sm={24} md={12} lg={8} xl={8}>
-                <CustomerSessionCard
-                  session={session}
-                  onRegister={setRegisterSession}
-                />
-              </Col>
-            ))}
-          </Row>
+            <Row
+              gutter={[
+                { xs: 14, sm: 16, md: 18, lg: 20 },
+                { xs: 14, sm: 16, md: 18, lg: 20 },
+              ]}
+            >
+              {displaySessions.map((session) => (
+                <Col key={session._id} xs={24} sm={24} md={12} lg={8} xl={8}>
+                  <CustomerSessionCard
+                    session={session}
+                    onRegister={setRegisterSession}
+                  />
+                </Col>
+              ))}
+            </Row>
+          </div>
         )}
       </div>
 

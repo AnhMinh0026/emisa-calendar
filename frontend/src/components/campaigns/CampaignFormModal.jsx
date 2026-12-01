@@ -1,5 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Form, Input, Select, DatePicker, Button, Grid, Flex, Typography, Tag, App, Spin } from 'antd';
+import {
+  Form,
+  Input,
+  InputNumber,
+  Select,
+  DatePicker,
+  Button,
+  Grid,
+  Flex,
+  Row,
+  Col,
+  Typography,
+  Tag,
+  App,
+  Spin,
+} from 'antd';
 import {
   CheckOutlined,
   CloseOutlined,
@@ -12,6 +27,7 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import api from '../../services/api';
+import { moneyFormatter, moneyParser } from '../../utils/formatters';
 import ResponsiveModal from '../common/ResponsiveModal';
 
 const { Text } = Typography;
@@ -224,11 +240,11 @@ function CampaignMonthGridPicker({ value = [], onChange }) {
         </button>
       </Flex>
 
-      {/* Lưới 12 nút Tháng to, thoáng, dễ bấm */}
+      {/* Lưới 12 nút Tháng (3 cột x 4 hàng) cân đối trong cột bên phải của Modal Desktop */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
           gap: 8,
         }}
       >
@@ -467,6 +483,9 @@ export default function CampaignFormModal({
     if (editTarget) {
       form.setFieldsValue({
         title: editTarget.title ?? '',
+        price: editTarget.price ?? null,
+        totalSessions: editTarget.totalSessions ?? null,
+        classSize: editTarget.classSize ?? '',
         description: editTarget.description ?? '',
         months: editTarget.months ?? [],
         thumbnailUrl: editTarget.thumbnailUrl ?? '',
@@ -476,6 +495,9 @@ export default function CampaignFormModal({
       form.resetFields();
       form.setFieldsValue({
         title: '',
+        price: null,
+        totalSessions: null,
+        classSize: '',
         description: '',
         months: [],
         thumbnailUrl: '',
@@ -548,6 +570,12 @@ export default function CampaignFormModal({
       const values = await form.validateFields();
       onSubmit({
         title: values.title.trim(),
+        price: values.price !== undefined && values.price !== null && values.price !== '' ? Number(values.price) : null,
+        totalSessions:
+          values.totalSessions !== undefined && values.totalSessions !== null && values.totalSessions !== ''
+            ? Number(values.totalSessions)
+            : null,
+        classSize: values.classSize?.trim() ?? '',
         description: values.description?.trim() ?? '',
         months: values.months,
         thumbnailUrl: values.thumbnailUrl?.trim() ?? '',
@@ -567,28 +595,13 @@ export default function CampaignFormModal({
       submitText={editTarget ? 'Lưu thay đổi' : 'Tạo mới'}
       submitting={submitting || uploadingImg}
       submitButtonId="drawer-btn-submit-campaign"
-      width={620}
+      width={1040}
     >
       <Form
         form={form}
         layout="vertical"
-        style={{ marginTop: screens.md ? 10 : 8 }}
-        requiredMark="optional"
+        style={{ marginTop: screens.md ? 8 : 4 }}
       >
-        <Form.Item
-          name="title"
-          label="Tiêu đề khóa học"
-          style={{ marginBottom: screens.md ? 14 : 18 }}
-          rules={[{ required: true, message: 'Vui lòng nhập tiêu đề khóa học.' }]}
-        >
-          <Input
-            placeholder="VD: Khoá cơ bản"
-            maxLength={100}
-            showCount
-            id="input-campaign-title"
-          />
-        </Form.Item>
-
         <Form.Item name="thumbnailUrl" hidden>
           <Input />
         </Form.Item>
@@ -596,176 +609,284 @@ export default function CampaignFormModal({
           <Input />
         </Form.Item>
 
-        {/* Upload Hình ảnh Thumbnail lên Cloudinary */}
-        <Form.Item
-          label="Ảnh bìa khóa học (Thumbnail)"
-          style={{ marginBottom: screens.md ? 16 : 20 }}
-          extra="Hiển thị trực tiếp ngoài trang chủ để học viên lướt chọn khóa học. Tỉ lệ khuyến nghị 16:9 hoặc 4:3 (tối đa 8MB)."
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFileChange}
-            style={{ display: 'none' }}
-            id="input-campaign-thumbnail-file"
-          />
-
-          {thumbnailUrl ? (
-            <div
-              style={{
-                position: 'relative',
-                borderRadius: 12,
-                overflow: 'hidden',
-                border: '1px solid #E2E8F0',
-                background: '#F8FAFC',
-              }}
+        <Row gutter={[20, 0]} align="top">
+          {/* ── Cột trái (Web): Thông tin cơ bản, Ảnh bìa & 4 trường hiển thị ── */}
+          <Col xs={24} md={13}>
+            <Form.Item
+              name="title"
+              label="Tiêu đề khóa học"
+              style={{ marginBottom: 14 }}
+              rules={[{ required: true, message: 'Vui lòng nhập tiêu đề khóa học.' }]}
             >
-              <div
-                style={{
-                  width: '100%',
-                  height: screens.md ? 176 : 156,
-                  background: '#F1F5F9',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  overflow: 'hidden',
-                }}
-              >
-                <img
-                  src={thumbnailUrl}
-                  alt="Course thumbnail preview"
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    display: 'block',
-                  }}
-                />
-              </div>
+              <Input
+                placeholder="VD: Khoá học 899K Basic 2027"
+                maxLength={100}
+                showCount
+                id="input-campaign-title"
+              />
+            </Form.Item>
 
-              <Flex
-                justify="space-between"
-                align="center"
-                gap={8}
-                style={{
-                  padding: '8px 12px',
-                  background: '#FFFFFF',
-                  borderTop: '1px solid #E2E8F0',
-                }}
-              >
-                <Text
-                  type="secondary"
-                  style={{
-                    fontSize: 12,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    flex: 1,
-                  }}
-                >
-                  Đã tải lên Cloudinary (Calendar/Course)
-                </Text>
-                <Flex gap={6}>
-                  <Button
-                    size="small"
-                    icon={<CloudUploadOutlined />}
-                    loading={uploadingImg}
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    Đổi ảnh
-                  </Button>
-                  <Button
-                    size="small"
-                    danger
-                    icon={<DeleteOutlined />}
-                    disabled={uploadingImg}
-                    onClick={handleRemoveThumbnail}
-                  >
-                    Xóa
-                  </Button>
-                </Flex>
-              </Flex>
-            </div>
-          ) : (
-            <div
-              onClick={() => !uploadingImg && fileInputRef.current?.click()}
-              style={{
-                border: '1.5px dashed #CBD5E1',
-                borderRadius: 12,
-                background: '#F8FAFC',
-                padding: screens.md ? '22px 16px' : '18px 14px',
-                textAlign: 'center',
-                cursor: uploadingImg ? 'wait' : 'pointer',
-                transition: 'all 0.2s ease',
-              }}
+            {/* Upload Hình ảnh Thumbnail lên Cloudinary — Dạng thẻ ngang gọn gàng trên Desktop & Mobile */}
+            <Form.Item
+              label="Ảnh bìa khóa học"
+              style={{ marginBottom: 14 }}
             >
-              <Spin spinning={uploadingImg} tip="Đang tải ảnh lên Cloudinary...">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                style={{ display: 'none' }}
+                id="input-campaign-thumbnail-file"
+              />
+
+              {thumbnailUrl ? (
                 <div
                   style={{
-                    width: 42,
-                    height: 42,
                     borderRadius: 10,
-                    background: '#EFF6FF',
-                    color: '#2563EB',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 20,
-                    marginBottom: 8,
+                    border: '1px solid #E2E8F0',
+                    background: '#F8FAFC',
+                    padding: 10,
+                    display: 'flex',
+                    flexDirection: screens.sm ? 'row' : 'column',
+                    alignItems: screens.sm ? 'center' : 'stretch',
+                    gap: 12,
                   }}
                 >
-                  <PictureOutlined />
+                  <div
+                    style={{
+                      width: screens.sm ? 124 : '100%',
+                      height: screens.sm ? 78 : 150,
+                      borderRadius: 8,
+                      background: '#F1F5F9',
+                      overflow: 'hidden',
+                      flexShrink: 0,
+                      border: '1px solid #E2E8F0',
+                    }}
+                  >
+                    <img
+                      src={thumbnailUrl}
+                      alt="Course thumbnail preview"
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        display: 'block',
+                      }}
+                    />
+                  </div>
+
+                  <div
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                    }}
+                  >
+                    <div>
+                      <Text strong style={{ fontSize: 13, color: '#0F172A', display: 'block' }}>
+                        Đã tải ảnh bìa lên Cloudinary
+                      </Text>
+                      <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 2 }}>
+                        Thư mục: Calendar/Course · Tỉ lệ 16:10
+                      </Text>
+                    </div>
+
+                    <Flex gap={8} wrap="wrap">
+                      <Button
+                        size="small"
+                        icon={<CloudUploadOutlined />}
+                        loading={uploadingImg}
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        Đổi ảnh khác
+                      </Button>
+                      <Button
+                        size="small"
+                        danger
+                        icon={<DeleteOutlined />}
+                        disabled={uploadingImg}
+                        onClick={handleRemoveThumbnail}
+                      >
+                        Xóa ảnh
+                      </Button>
+                    </Flex>
+                  </div>
                 </div>
-                <div style={{ fontWeight: 600, fontSize: 13.5, color: '#1E293B' }}>
-                  Bấm để chọn ảnh bìa khóa học từ máy
+              ) : (
+                <div
+                  onClick={() => !uploadingImg && fileInputRef.current?.click()}
+                  style={{
+                    border: '1.5px dashed #CBD5E1',
+                    borderRadius: 10,
+                    background: '#F8FAFC',
+                    padding: screens.md ? '12px 14px' : '16px 14px',
+                    cursor: uploadingImg ? 'wait' : 'pointer',
+                    transition: 'all 0.2s ease',
+                  }}
+                >
+                  <Spin spinning={uploadingImg} tip="Đang tải ảnh lên Cloudinary...">
+                    <Flex
+                      align="center"
+                      justify={screens.sm ? 'flex-start' : 'center'}
+                      vertical={!screens.sm}
+                      gap={12}
+                      style={{ textAlign: screens.sm ? 'left' : 'center' }}
+                    >
+                      <div
+                        style={{
+                          width: 38,
+                          height: 38,
+                          borderRadius: 10,
+                          background: '#EFF6FF',
+                          color: '#2563EB',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: 18,
+                          flexShrink: 0,
+                        }}
+                      >
+                        <PictureOutlined />
+                      </div>
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: 13.5, color: '#1E293B' }}>
+                          Bấm để chọn ảnh bìa khóa học
+                        </div>
+                        <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                          Tối đa 8MB
+                        </div>
+                      </div>
+                    </Flex>
+                  </Spin>
                 </div>
-                <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
-                  Hỗ trợ JPG, PNG, WEBP — Tự động tối ưu và lưu trên Cloudinary
-                </div>
-              </Spin>
+              )}
+            </Form.Item>
+
+            {/* Khối 4 trường thông tin hiển thị trên thẻ khóa học */}
+            <div
+              style={{
+                background: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderRadius: 10,
+                padding: screens.md ? '12px 14px 4px' : '12px 12px 4px',
+                marginBottom: screens.md ? 0 : 16,
+              }}
+            >
+              <Text
+                style={{
+                  display: 'block',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: '#475569',
+                  textTransform: 'uppercase',
+                  letterSpacing: 0.4,
+                  marginBottom: 10,
+                }}
+              >
+                Thông tin hiển thị cho học viên
+              </Text>
+
+              <Row gutter={[10, 0]}>
+                <Col xs={24} sm={8}>
+                  <Form.Item
+                    name="price"
+                    label="Học phí"
+                    style={{ marginBottom: 12 }}
+                  >
+                    <InputNumber
+                      min={0}
+                      step={50000}
+                      formatter={moneyFormatter}
+                      parser={moneyParser}
+                      suffix="đ"
+                      placeholder="VD: 899,000"
+                      style={{ width: '100%' }}
+                      id="input-campaign-price"
+                    />
+                  </Form.Item>
+                </Col>
+
+                <Col xs={10} sm={7}>
+                  <Form.Item
+                    name="totalSessions"
+                    label="Số buổi học"
+                    style={{ marginBottom: 12 }}
+                  >
+                    <InputNumber
+                      min={1}
+                      max={100}
+                      precision={0}
+                      suffix="buổi"
+                      placeholder="VD: 4"
+                      style={{ width: '100%' }}
+                      id="input-campaign-total-sessions"
+                    />
+                  </Form.Item>
+                </Col>
+
+                <Col xs={14} sm={9}>
+                  <Form.Item
+                    name="classSize"
+                    label="Học viên / lớp"
+                    style={{ marginBottom: 12 }}
+                  >
+                    <Input
+                      placeholder="VD: 3-4 hv, 1:1..."
+                      maxLength={50}
+                      id="input-campaign-class-size"
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+
+              <Form.Item
+                name="description"
+                label="Mô tả chi tiết"
+                style={{ marginBottom: 14 }}
+              >
+                <Input.TextArea
+                  autoSize={{ minRows: 3, maxRows: 4 }}
+                  placeholder="Mô tả ngắn gọn nội dung học, đối tượng phù hợp và lợi ích khóa học..."
+                  maxLength={400}
+                  showCount
+                  id="input-campaign-description"
+                />
+              </Form.Item>
             </div>
-          )}
-        </Form.Item>
+          </Col>
 
-        <Form.Item
-          name="description"
-          label="Mô tả (tùy chọn)"
-          style={{ marginBottom: screens.md ? 20 : 28 }}
-        >
-          <Input.TextArea
-            rows={screens.md ? 2 : 5}
-            placeholder="Ghi chú thêm về khóa học..."
-            maxLength={300}
-            showCount
-            id="input-campaign-description"
-          />
-        </Form.Item>
-
-        <Form.Item
-          name="months"
-          style={{ marginBottom: 4 }}
-          label={screens.md ? 'Các tháng của khóa học' : undefined}
-          extra={
-            screens.md
-              ? 'Bấm trực tiếp vào các ô tháng để chọn hoặc bỏ chọn. Thứ tự tháng sẽ tự động sắp xếp tăng dần.'
-              : 'Chọn năm ở nút nhỏ bên phải rồi chọn một hoặc nhiều tháng. Thứ tự sẽ tự động sắp xếp tăng dần.'
-          }
-          rules={[
-            {
-              required: true,
-              type: 'array',
-              min: 1,
-              message: 'Vui lòng chọn ít nhất một tháng.',
-            },
-          ]}
-        >
-          {screens.md ? (
-            <CampaignMonthGridPicker key={editTarget?._id ?? 'create'} />
-          ) : (
-            <MobileCampaignMonthSelect key={editTarget?._id ?? 'create'} />
-          )}
-        </Form.Item>
+          {/* ── Cột phải (Web): Bộ chọn Các tháng của khóa học ── */}
+          <Col xs={24} md={11}>
+            <Form.Item
+              name="months"
+              style={{ marginBottom: 4 }}
+              label={screens.md ? 'Các tháng của khóa học' : undefined}
+              extra={
+                screens.md
+                  ? 'Bấm trực tiếp vào các ô tháng để chọn hoặc bỏ chọn. Thứ tự sẽ tự động sắp xếp tăng dần.'
+                  : 'Chọn năm ở nút nhỏ bên phải rồi chọn một hoặc nhiều tháng. Thứ tự sẽ tự động sắp xếp tăng dần.'
+              }
+              rules={[
+                {
+                  required: true,
+                  type: 'array',
+                  min: 1,
+                  message: 'Vui lòng chọn ít nhất một tháng.',
+                },
+              ]}
+            >
+              {screens.md ? (
+                <CampaignMonthGridPicker key={editTarget?._id ?? 'create'} />
+              ) : (
+                <MobileCampaignMonthSelect key={editTarget?._id ?? 'create'} />
+              )}
+            </Form.Item>
+          </Col>
+        </Row>
       </Form>
     </ResponsiveModal>
   );
