@@ -6,6 +6,7 @@ import {
   MenuOutlined,
   EyeOutlined,
   EyeInvisibleOutlined,
+  FireFilled,
 } from '@ant-design/icons';
 import { T } from '../../constants';
 import { fmtMoney } from '../../utils/formatters';
@@ -62,12 +63,26 @@ const CampaignMobileCard = memo(function CampaignMobileCard({
   record,
   togglingId,
   onToggleHidden,
+  onToggleHot,
   onEdit,
   onDelete,
 }) {
   const { modal } = App.useApp();
 
   const actionItems = [
+    {
+      key: 'toggle-hot',
+      disabled: togglingId === record._id,
+      icon: (
+        <FireFilled style={{ color: record.isHot ? '#FF4D4F' : '#94A3B8' }} />
+      ),
+      label: (
+        <span>
+          {record.isHot ? 'Tắt nhãn HOT' : 'Gắn nhãn HOT nổi bật'}
+        </span>
+      ),
+      onClick: () => onToggleHot?.(record),
+    },
     {
       key: 'toggle-hidden',
       disabled: togglingId === record._id,
@@ -156,6 +171,25 @@ const CampaignMobileCard = memo(function CampaignMobileCard({
             >
               {record.title}
             </span>
+            {record.isHot && (
+              <span
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  color: '#FFFFFF',
+                  background: 'linear-gradient(135deg, #FF416C 0%, #FF4B2B 100%)',
+                  padding: '1px 7px',
+                  borderRadius: 999,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 3,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <FireFilled style={{ fontSize: 10 }} />
+                HOT
+              </span>
+            )}
             {record.isHidden && (
               <span
                 style={{
@@ -279,6 +313,7 @@ export default function CampaignMobileList({
   hasActiveFilter,
   togglingId,
   onToggleHidden,
+  onToggleHot,
   onEdit,
   onDelete,
 }) {
@@ -313,6 +348,7 @@ export default function CampaignMobileList({
           record={record}
           togglingId={togglingId}
           onToggleHidden={onToggleHidden}
+          onToggleHot={onToggleHot}
           onEdit={onEdit}
           onDelete={onDelete}
         />

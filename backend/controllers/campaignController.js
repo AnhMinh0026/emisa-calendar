@@ -81,6 +81,7 @@ const createCampaign = async (req, res) => {
       classSize,
       months,
       isHidden,
+      isHot,
       thumbnailUrl,
       thumbnailPublicId,
     } = req.body;
@@ -115,6 +116,7 @@ const createCampaign = async (req, res) => {
       classSize: typeof classSize === 'string' ? classSize.trim() : '',
       months: validated.months,
       isHidden: isHidden !== undefined ? Boolean(isHidden) : false,
+      isHot: isHot !== undefined ? Boolean(isHot) : false,
       thumbnailUrl: typeof thumbnailUrl === 'string' ? thumbnailUrl.trim() : '',
       thumbnailPublicId: typeof thumbnailPublicId === 'string' ? thumbnailPublicId.trim() : '',
     });
@@ -173,6 +175,7 @@ const updateCampaign = async (req, res) => {
       classSize,
       months,
       isHidden,
+      isHot,
       thumbnailUrl,
       thumbnailPublicId,
     } = req.body;
@@ -182,6 +185,7 @@ const updateCampaign = async (req, res) => {
     if (description       !== undefined) updateFields.description       = description;
     if (classSize         !== undefined) updateFields.classSize         = typeof classSize === 'string' ? classSize.trim() : '';
     if (isHidden          !== undefined) updateFields.isHidden          = Boolean(isHidden);
+    if (isHot             !== undefined) updateFields.isHot             = Boolean(isHot);
     if (thumbnailUrl      !== undefined) updateFields.thumbnailUrl      = typeof thumbnailUrl === 'string' ? thumbnailUrl.trim() : '';
     if (thumbnailPublicId !== undefined) updateFields.thumbnailPublicId = typeof thumbnailPublicId === 'string' ? thumbnailPublicId.trim() : '';
 

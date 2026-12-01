@@ -13,7 +13,12 @@ import {
   Col,
   Grid,
 } from "antd";
-import { EditOutlined, DeleteOutlined, PictureOutlined } from "@ant-design/icons";
+import {
+  EditOutlined,
+  DeleteOutlined,
+  PictureOutlined,
+  FireFilled,
+} from "@ant-design/icons";
 import dayjs from "dayjs";
 import api from "../services/api";
 import { MONTH_OPTIONS, T } from "../constants";
@@ -253,6 +258,31 @@ export default function CampaignPage() {
     [message],
   );
 
+  const handleToggleHot = useCallback(
+    async (record) => {
+      const newHot = !record.isHot;
+      setTogglingId(record._id);
+      try {
+        await api.put(`/campaigns/${record._id}`, { isHot: newHot });
+        message.success(
+          newHot
+            ? `Đã gắn nhãn HOT cho "${record.title}".`
+            : `Đã tắt nhãn HOT của "${record.title}".`,
+        );
+        setCampaigns((prev) =>
+          prev.map((c) =>
+            c._id === record._id ? { ...c, isHot: newHot } : c,
+          ),
+        );
+      } catch (err) {
+        message.error(err.message || "Không thể cập nhật nhãn HOT.");
+      } finally {
+        setTogglingId(null);
+      }
+    },
+    [message],
+  );
+
   const visibleCount = useMemo(
     () => campaigns.filter((c) => !c.isHidden).length,
     [campaigns],
@@ -303,19 +333,54 @@ export default function CampaignPage() {
                 <PictureOutlined />
               </div>
             )}
-            <Text
-              strong
-              style={{
-                color: T.black,
-                fontSize: 13.5,
-                letterSpacing: -0.2,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {text}
-            </Text>
+            <div style={{ minWidth: 0, display: "flex", alignItems: "center", gap: 6 }}>
+              <Text
+                strong
+                style={{
+                  color: T.black,
+                  fontSize: 13.5,
+                  letterSpacing: -0.2,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {text}
+              </Text>
+              <Tooltip
+                title={
+                  record.isHot
+                    ? "Đang gắn nhãn HOT (Bấm để tắt)"
+                    : "Bấm để gắn nhãn HOT nổi bật"
+                }
+              >
+                <button
+                  type="button"
+                  onClick={() => handleToggleHot(record)}
+                  disabled={togglingId === record._id}
+                  style={{
+                    border: "none",
+                    borderRadius: 999,
+                    padding: "1px 7px",
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 3,
+                    flexShrink: 0,
+                    background: record.isHot
+                      ? "linear-gradient(135deg, #FF416C 0%, #FF4B2B 100%)"
+                      : "#F1F5F9",
+                    color: record.isHot ? "#FFFFFF" : "#94A3B8",
+                    transition: "all 0.2s ease",
+                  }}
+                >
+                  <FireFilled style={{ fontSize: 10 }} />
+                  HOT
+                </button>
+              </Tooltip>
+            </div>
           </div>
         ),
       },
@@ -460,7 +525,7 @@ export default function CampaignPage() {
         ),
       },
     ],
-    [togglingId, handleToggleHidden, openEdit, handleDelete],
+    [togglingId, handleToggleHidden, handleToggleHot, openEdit, handleDelete],
   );
 
   return (
@@ -581,6 +646,7 @@ export default function CampaignPage() {
             hasActiveFilter={hasActiveFilter}
             togglingId={togglingId}
             onToggleHidden={handleToggleHidden}
+            onToggleHot={handleToggleHot}
             onEdit={openEdit}
             onDelete={handleDelete}
           />

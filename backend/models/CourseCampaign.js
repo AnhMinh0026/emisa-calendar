@@ -73,6 +73,12 @@ const courseCampaignSchema = new mongoose.Schema(
       default: false,
     },
 
+    /** Đánh dấu khóa học nổi bật (hiển thị nhãn HOT nổi ở góc thẻ ngoài trang chủ) */
+    isHot: {
+      type: Boolean,
+      default: false,
+    },
+
     thumbnailUrl: {
       type: String,
       trim: true,

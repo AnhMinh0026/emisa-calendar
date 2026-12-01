@@ -10,6 +10,7 @@ import {
   Flex,
   Row,
   Col,
+  Switch,
   Typography,
   Tag,
   App,
@@ -24,6 +25,7 @@ import {
   PictureOutlined,
   CloudUploadOutlined,
   DeleteOutlined,
+  FireFilled,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import api from '../../services/api';
@@ -487,6 +489,7 @@ export default function CampaignFormModal({
         totalSessions: editTarget.totalSessions ?? null,
         classSize: editTarget.classSize ?? '',
         description: editTarget.description ?? '',
+        isHot: Boolean(editTarget.isHot),
         months: editTarget.months ?? [],
         thumbnailUrl: editTarget.thumbnailUrl ?? '',
         thumbnailPublicId: editTarget.thumbnailPublicId ?? '',
@@ -499,6 +502,7 @@ export default function CampaignFormModal({
         totalSessions: null,
         classSize: '',
         description: '',
+        isHot: false,
         months: [],
         thumbnailUrl: '',
         thumbnailPublicId: '',
@@ -577,6 +581,7 @@ export default function CampaignFormModal({
             : null,
         classSize: values.classSize?.trim() ?? '',
         description: values.description?.trim() ?? '',
+        isHot: Boolean(values.isHot),
         months: values.months,
         thumbnailUrl: values.thumbnailUrl?.trim() ?? '',
         thumbnailPublicId: values.thumbnailPublicId?.trim() ?? '',
@@ -856,6 +861,38 @@ export default function CampaignFormModal({
                   id="input-campaign-description"
                 />
               </Form.Item>
+
+              {/* Bật/Tắt nhãn HOT nổi bật trên góc ảnh khóa học */}
+              <div
+                style={{
+                  background: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: 8,
+                  padding: '9px 12px',
+                  marginBottom: 10,
+                }}
+              >
+                <Flex justify="space-between" align="center" gap={12}>
+                  <Flex align="center" gap={8}>
+                    <FireFilled style={{ color: '#FF4D4F', fontSize: 15 }} />
+                    <div>
+                      <Text strong style={{ display: 'block', fontSize: 13, color: '#0F172A' }}>
+                        Gắn nhãn nổi bật (HOT)
+                      </Text>
+                      <Text type="secondary" style={{ fontSize: 11.5 }}>
+                        Hiển thị nhãn HOT nổi bật ở góc thẻ khóa học ngoài trang chủ
+                      </Text>
+                    </div>
+                  </Flex>
+                  <Form.Item name="isHot" valuePropName="checked" noStyle>
+                    <Switch
+                      checkedChildren="HOT"
+                      unCheckedChildren="Tắt"
+                      id="switch-campaign-hot"
+                    />
+                  </Form.Item>
+                </Flex>
+              </div>
             </div>
           </Col>
 

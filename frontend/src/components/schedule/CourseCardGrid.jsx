@@ -1,8 +1,9 @@
 import { memo, useMemo, useState } from "react";
 import { Row, Col, Typography, Grid, Input } from "antd";
-import { CalendarOutlined, SearchOutlined } from "@ant-design/icons";
+import { CalendarOutlined, SearchOutlined, FireFilled } from "@ant-design/icons";
 import { T } from "../../constants";
 import { fmtMoney } from "../../utils/formatters";
+import DanceCatLottie from "./DanceCatLottie";
 
 const { Title, Text } = Typography;
 
@@ -116,36 +117,56 @@ const CourseCard = memo(function CourseCard({
   return (
     <div
       id={`home-course-card-${campaign._id}`}
-      onClick={() => onSelect(campaign._id)}
       className="home-course-card"
       style={{
         height: "100%",
-        display: "flex",
-        flexDirection: "column",
+        position: "relative",
         borderRadius: isMobile ? 18 : 20,
         background: T.white,
         border: `1px solid ${T.gray2}`,
-        overflow: "hidden",
-        cursor: "pointer",
         boxShadow: "0 4px 20px rgba(0, 0, 0, 0.04)",
         transition: "all 0.28s cubic-bezier(0.22, 1, 0.36, 1)",
       }}
     >
-      {/* Phần Ảnh Bìa (Thumbnail) */}
+      {/* Ruy-băng cắt góc chéo 3D nổi bật tràn mép góc trên phải */}
+      {campaign.isHot && (
+        <div className="course-hot-ribbon-wrap" aria-label="Khóa học nổi bật">
+          <div className="course-hot-badge">
+            <span className="course-hot-badge-content">
+              <FireFilled className="course-hot-badge-icon" />
+              <span className="course-hot-badge-text">HOT</span>
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Lớp nội dung bên trong giữ overflow: hidden để bo góc ảnh & hiệu ứng sheen */}
       <div
-        className="home-course-card-thumb-wrap"
+        className="home-course-card-inner"
         style={{
-          position: "relative",
-          width: "100%",
-          aspectRatio: "16 / 10",
-          background: hasThumbnail
-            ? "#F5F5F7"
-            : "linear-gradient(135deg, #1D1D1F 0%, #3A3A3C 100%)",
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          borderRadius: "inherit",
           overflow: "hidden",
-          flexShrink: 0,
+          position: "relative",
         }}
       >
-        {hasThumbnail ? (
+        {/* Phần Ảnh Bìa (Thumbnail) */}
+        <div
+          className="home-course-card-thumb-wrap"
+          style={{
+            position: "relative",
+            width: "100%",
+            aspectRatio: "16 / 10",
+            background: hasThumbnail
+              ? "#F5F5F7"
+              : "linear-gradient(135deg, #1D1D1F 0%, #3A3A3C 100%)",
+            overflow: "hidden",
+            flexShrink: 0,
+          }}
+        >
+          {hasThumbnail ? (
           <img
             src={campaign.thumbnailUrl}
             alt={campaign.title}
@@ -537,13 +558,14 @@ const CourseCard = memo(function CourseCard({
           <button
             type="button"
             className="home-course-card-cta-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(campaign._id);
-            }}
+            onClick={() => onSelect(campaign._id)}
             style={{
               flexShrink: 0,
-              padding: isMobile ? "7px 15px" : "7px 17px",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              padding: isMobile ? "4px 14px 4px 6px" : "4px 16px 4px 7px",
               borderRadius: 999,
               background: "#FDF2F5",
               color: "#A85D6E",
@@ -557,9 +579,11 @@ const CourseCard = memo(function CourseCard({
               transition: "all 0.28s cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           >
-            Xem lịch
+            <DanceCatLottie size={isMobile ? 26 : 28} />
+            <span>Xem lịch</span>
           </button>
         </div>
+      </div>
       </div>
     </div>
   );
