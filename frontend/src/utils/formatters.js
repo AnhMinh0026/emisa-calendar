@@ -35,15 +35,23 @@ export const parseMonthKey = (monthStr) => {
 };
 
 /**
- * Chặn những ngày không thuộc tháng campaignMonth ('MM/YYYY') trên DatePicker
+ * Cho phép chọn ngày thuộc tháng khai giảng campaignMonth ('MM/YYYY')
+ * và tháng kế tiếp (hỗ trợ lớp học vắt sang đầu tháng sau, VD: 28/12 và 02/01)
  */
 export const buildDisabledDate = (campaignMonth) => {
   if (!campaignMonth) return () => true;
   const parsed = parseMonthKey(campaignMonth);
   if (!parsed) return () => true;
+  const nextMonth = parsed.month === 12 ? 1 : parsed.month + 1;
+  const nextYear = parsed.month === 12 ? parsed.year + 1 : parsed.year;
+
   return (current) => {
     if (!current) return false;
-    return current.month() + 1 !== parsed.month || current.year() !== parsed.year;
+    const m = current.month() + 1;
+    const y = current.year();
+    const inTarget = m === parsed.month && y === parsed.year;
+    const inNext = m === nextMonth && y === nextYear;
+    return !inTarget && !inNext;
   };
 };
 

@@ -171,6 +171,9 @@ const normalizeAndValidateScheduleInput = ({
   }
 
   const [targetMonth, targetYear] = campaignMonth.split('/').map(Number);
+  const nextMonth = targetMonth === 12 ? 1 : targetMonth + 1;
+  const nextYear = targetMonth === 12 ? targetYear + 1 : targetYear;
+  const nextMonthStr = `${String(nextMonth).padStart(2, '0')}/${nextYear}`;
   const normalizedGroups = [];
   const allPairs = []; // { dateStr, displayStr, dateObj, timeSlot }
 
@@ -208,12 +211,14 @@ const normalizeAndValidateScheduleInput = ({
     }
 
     const invalidDates = parsedInfos.filter(
-      (info) => info.month !== targetMonth || info.year !== targetYear
+      (info) =>
+        !(info.month === targetMonth && info.year === targetYear) &&
+        !(info.month === nextMonth && info.year === nextYear)
     );
     if (invalidDates.length > 0) {
       const formatted = invalidDates.map((info) => info.displayStr);
       return {
-        error: `Các ngày học sau không thuộc tháng ${campaignMonth}: ${formatted.join(', ')}.`,
+        error: `Các ngày học sau không thuộc tháng khai giảng ${campaignMonth} hoặc tháng kế tiếp ${nextMonthStr}: ${formatted.join(', ')}.`,
       };
     }
 
@@ -239,6 +244,17 @@ const normalizeAndValidateScheduleInput = ({
         timeSlot: slotStr,
       });
     });
+  }
+
+  // Đảm bảo ngày khai giảng (buổi học đầu tiên) thuộc đúng campaignMonth
+  const earliestPair = [...allPairs].sort((a, b) => a.dateObj - b.dateObj)[0];
+  if (earliestPair) {
+    const [eYear, eMonth] = earliestPair.dateStr.split('-').map(Number);
+    if (eMonth !== targetMonth || eYear !== targetYear) {
+      return {
+        error: `Ngày khai giảng (buổi đầu tiên: ${earliestPair.displayStr}) phải thuộc tháng ${campaignMonth}.`,
+      };
+    }
   }
 
   // Kiểm tra xung đột nội bộ giữa các khung giờ trong cùng 1 lớp (nếu chọn trùng ngày và giờ đè nhau)

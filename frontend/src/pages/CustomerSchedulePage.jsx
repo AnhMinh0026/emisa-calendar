@@ -176,15 +176,28 @@ export default function CustomerSchedulePage() {
       .startOf("day");
   }, [parsedActiveMonth]);
 
+  const activeMonthSessionDates = useMemo(() => {
+    const dateSet = new Set();
+    if (!activeCampaignId || !activeMonth) return dateSet;
+    const list = grouped[activeCampaignId]?.months[activeMonth] ?? [];
+    list.forEach((s) => {
+      (s.studyDates ?? []).forEach((d) => {
+        if (d) dateSet.add(dayjs(d).format("YYYY-MM-DD"));
+      });
+    });
+    return dateSet;
+  }, [grouped, activeCampaignId, activeMonth]);
+
   const disabledDateFilter = useCallback(
     (current) => {
       if (!current || !parsedActiveMonth) return false;
-      return (
-        current.month() + 1 !== parsedActiveMonth.month ||
-        current.year() !== parsedActiveMonth.year
-      );
+      const inActiveMonth =
+        current.month() + 1 === parsedActiveMonth.month &&
+        current.year() === parsedActiveMonth.year;
+      if (inActiveMonth) return false;
+      return !activeMonthSessionDates.has(current.format("YYYY-MM-DD"));
     },
-    [parsedActiveMonth],
+    [parsedActiveMonth, activeMonthSessionDates],
   );
 
   const scrollToInstant = useCallback((top = 0) => {

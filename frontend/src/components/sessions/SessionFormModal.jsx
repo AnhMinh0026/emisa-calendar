@@ -20,7 +20,11 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import ResponsiveModal from '../common/ResponsiveModal';
-import { buildDisabledDate, getSessionScheduleGroups } from '../../utils/formatters';
+import {
+  buildDisabledDate,
+  getSessionScheduleGroups,
+  parseMonthKey,
+} from '../../utils/formatters';
 
 const { Text } = Typography;
 
@@ -41,6 +45,22 @@ function ScheduleGroupsField({ value, onChange, selectedMonth, isDesktop }) {
   const groups = useMemo(
     () => (Array.isArray(value) && value.length > 0 ? value : [createEmptyGroup(1)]),
     [value]
+  );
+
+  // Mở lịch DatePicker đúng tại tháng khai giảng đang chọn (vẫn bấm mũi tên sang tháng kế tiếp được)
+  const defaultPickerDate = useMemo(() => {
+    const parsed = parseMonthKey(selectedMonth);
+    if (!parsed) return dayjs();
+    return dayjs()
+      .year(parsed.year)
+      .month(parsed.month - 1)
+      .date(1)
+      .startOf('day');
+  }, [selectedMonth]);
+
+  const disabledDateFn = useMemo(
+    () => buildDisabledDate(selectedMonth),
+    [selectedMonth]
   );
 
   const handleAddGroup = () => {
@@ -192,16 +212,18 @@ function ScheduleGroupsField({ value, onChange, selectedMonth, isDesktop }) {
                     <span>Chọn các ngày học</span>
                   </div>
                   <DatePicker
+                    key={`${group.id || index}-${selectedMonth || 'none'}`}
                     multiple
                     format="DD/MM"
                     disabled={!selectedMonth}
-                    disabledDate={buildDisabledDate(selectedMonth)}
+                    defaultPickerValue={defaultPickerDate}
+                    disabledDate={disabledDateFn}
                     value={group.studyDates || []}
                     onChange={(dates) =>
                       handleUpdateGroup(index, { studyDates: dates || [] })
                     }
                     placeholder={
-                      selectedMonth ? 'VD: Chọn ngày 02, 09...' : 'Chọn tháng trước...'
+                      selectedMonth ? 'VD: Chọn ngày 10/12, 02/01...' : 'Chọn tháng khai giảng trước...'
                     }
                     style={{ width: '100%' }}
                     id={index === 0 ? 'input-study-dates' : `input-study-dates-${index}`}
@@ -243,10 +265,8 @@ function ScheduleGroupsField({ value, onChange, selectedMonth, isDesktop }) {
 
       <div style={{ fontSize: 12, color: '#64748B', marginTop: 6 }}>
         {!selectedMonth
-          ? 'Chọn khóa học và tháng học trước để bật lịch chọn ngày.'
-          : groups.length === 1
-            ? 'Nếu lớp có các ngày học ở khung giờ khác (VD: Ngày 2, 9 học 09:30 - 11:45; Ngày 3, 10 học 14:15 - 16:30), hãy bấm "+ Thêm khung giờ khác".'
-            : 'Hệ thống sẽ tự động gộp và sắp xếp các ngày theo đúng thứ tự Buổi 1, Buổi 2, Buổi 3...'}
+          ? 'Chọn khóa học và tháng khai giảng trước để bật lịch chọn ngày.'
+          : 'Có thể chọn ngày trong tháng khai giảng và vắt sang tháng kế tiếp (VD: 10/12, 23/12, 28/12 và 02/01). Hệ thống tự xếp đúng thứ tự Buổi 1, 2, 3...'}
       </div>
 
       {/* ── Xem trước trực quan các ô Buổi 1, Buổi 2, Buổi 3, Buổi 4... ── */}
@@ -450,6 +470,21 @@ export default function SessionFormModal({
       ...new Set(normalizedGroups.flatMap((g) => g.studyDates)),
     ].sort();
 
+    // Kiểm tra buổi đầu tiên (ngày khai giảng) phải thuộc tháng khai giảng đang chọn
+    const parsedTargetMonth = parseMonthKey(values.campaignMonth);
+    if (parsedTargetMonth && combinedStudyDates.length > 0) {
+      const firstDate = dayjs(combinedStudyDates[0]);
+      if (
+        firstDate.month() + 1 !== parsedTargetMonth.month ||
+        firstDate.year() !== parsedTargetMonth.year
+      ) {
+        message.error(
+          `Ngày khai giảng (buổi đầu tiên: ${firstDate.format('DD/MM/YYYY')}) phải thuộc tháng ${values.campaignMonth}.`
+        );
+        return;
+      }
+    }
+
     onSubmit({
       campaignId: values.campaignId,
       campaignMonth: values.campaignMonth,
@@ -498,8 +533,8 @@ export default function SessionFormModal({
 
         <Form.Item
           name="campaignMonth"
-          label="Tháng học"
-          rules={[{ required: true, message: 'Vui lòng chọn tháng.' }]}
+          label="Tháng khai giảng"
+          rules={[{ required: true, message: 'Vui lòng chọn tháng khai giảng.' }]}
           extra={!selectedCampaignId ? 'Chọn khóa học trước để xem các tháng có sẵn.' : undefined}
           style={{ marginBottom: 14 }}
         >
