@@ -581,6 +581,12 @@ body,
   transform: translateX(2px);
 }
 
+.admin-switch-course-btn:hover {
+  background: #F4F8FF !important;
+  border-color: #93C5FD !important;
+  color: #1E4DB7 !important;
+}
+
 .empty-course-prompt:hover {
   border-color: #AEAEB2 !important;
   background: #F5F5F8 !important;
@@ -674,4 +680,46 @@ body,
   border-color: #1D1D1F !important;
   background: #F4F5F8 !important;
   transform: translateY(-1px);
+}
+
+/* ── Admin Dashboard Subtle Interactions ── */
+.dashboard-kpi-card {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease;
+}
+
+.dashboard-kpi-card--clickable:hover {
+  transform: translateY(-2px);
+  border-color: #CBD5E1 !important;
+  box-shadow: 0 10px 24px -10px rgba(30, 77, 183, 0.14) !important;
+}
+
+.dashboard-kpi-card--clickable:hover .dashboard-kpi-arrow {
+  color: #1E4DB7 !important;
+}
+
+.dashboard-list-row {
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.dashboard-list-row:hover {
+  background: #F4F8FF !important;
+  border-color: #CBD5E1 !important;
+}
+
+/* ApexCharts Tooltip & Legend Refinements */
+.apexcharts-tooltip {
+  border-radius: 10px !important;
+  border: 1px solid #E2E8F0 !important;
+  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.14) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important;
+}
+
+.apexcharts-tooltip-title {
+  background: #F8FAFC !important;
+  border-bottom: 1px solid #EEF2F6 !important;
+  font-weight: 600 !important;
+  color: #0F172A !important;
+  font-size: 12px !important;
 }

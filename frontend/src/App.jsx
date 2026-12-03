@@ -11,6 +11,7 @@ import CustomerSchedulePage from './pages/CustomerSchedulePage';
 const MainLayout = lazy(() => import('./layouts/MainLayout'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const CustomerFeedbackPage = lazy(() => import('./pages/CustomerFeedbackPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const CampaignPage = lazy(() => import('./pages/CampaignPage'));
 const SessionPage = lazy(() => import('./pages/SessionPage'));
 const StudentPage = lazy(() => import('./pages/StudentPage'));
@@ -51,7 +52,8 @@ export default function App() {
                 </ProtectedRoute>
               }
             >
-              <Route index element={<Navigate to="/admin/campaigns" replace />} />
+              <Route index element={<Navigate to="/admin/dashboard" replace />} />
+              <Route path="dashboard" element={<DashboardPage />} />
               <Route path="campaigns" element={<CampaignPage />} />
               <Route path="sessions" element={<SessionPage />} />
               <Route path="students" element={<StudentPage />} />

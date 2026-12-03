@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Layout, Menu, Typography, theme, Button, Drawer, Grid, ConfigProvider } from 'antd';
 import {
+  DashboardOutlined,
   BookOutlined,
   CalendarOutlined,
   MenuFoldOutlined,
@@ -24,6 +25,11 @@ const ADMIN_ACCENT = '#FEC90F';
 
 // ─── Menu items ─────────────────────────────────────────────────────────────
 const menuItems = [
+  {
+    key: '/admin/dashboard',
+    icon: <DashboardOutlined />,
+    label: 'Tổng quan',
+  },
   {
     key: '/admin/campaigns',
     icon: <BookOutlined />,
@@ -76,7 +82,7 @@ export default function MainLayout() {
   // Xác định menu item đang active dựa trên pathname hiện tại
   const selectedKey =
     menuItems.find((item) => location.pathname.startsWith(item.key))?.key ??
-    '/admin/campaigns';
+    '/admin/dashboard';
 
   const activeMenuLabel =
     menuItems.find((m) => m.key === selectedKey)?.label ?? 'Dashboard';

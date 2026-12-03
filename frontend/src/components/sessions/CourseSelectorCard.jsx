@@ -13,6 +13,8 @@ import {
   SwapOutlined,
   CheckOutlined,
   ArrowRightOutlined,
+  BookOutlined,
+  CalendarOutlined,
 } from "@ant-design/icons";
 import { T } from "../../constants";
 
@@ -55,11 +57,23 @@ const CourseSelectorCard = memo(function CourseSelectorCard({
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.sm;
 
-  const activeCampObj =
-    (activeCampaignId && groupedData[activeCampaignId]?.campaign) ||
-    campaigns.find((c) => c._id === activeCampaignId);
+  const matchedFromList = campaigns.find((c) => c._id === activeCampaignId);
+  const activeCampObj = matchedFromList
+    ? { ...(groupedData[activeCampaignId]?.campaign || {}), ...matchedFromList }
+    : activeCampaignId
+      ? groupedData[activeCampaignId]?.campaign
+      : null;
 
   const currentCampaignTitle = activeCampObj?.title ?? "—";
+  const activeGroup = activeCampaignId ? groupedData[activeCampaignId] : null;
+  const activeSessions = activeGroup
+    ? Object.values(activeGroup.months || {}).flatMap((m) => m.sessions || [])
+    : [];
+  const totalActiveSessions = activeSessions.length;
+  const openActiveSessions = activeSessions.filter((s) => s.status === "open").length;
+  const fullActiveSessions = activeSessions.filter((s) => s.status === "full").length;
+  const activeMonthCount =
+    activeCampObj?.months?.length || Object.keys(activeGroup?.months || {}).length;
 
   return (
     <>
@@ -67,107 +81,210 @@ const CourseSelectorCard = memo(function CourseSelectorCard({
         size="small"
         style={{
           marginBottom: 16,
-          borderRadius: 10,
-          border: "1px solid #f0f0f0",
-          background: "#ffffff",
-          boxShadow: "0 1px 4px rgba(0, 0, 0, 0.04)",
+          borderRadius: 12,
+          border: "1px solid #E2E8F0",
+          background: "#FAFBFD",
+          boxShadow: "0 1px 3px rgba(15, 23, 42, 0.03)",
         }}
-        styles={{ body: { padding: !screens.md ? "12px 14px" : "12px 18px" } }}
+        styles={{ body: { padding: !screens.md ? "12px 14px" : "13px 18px" } }}
       >
         <Flex
           justify="space-between"
           align={!screens.md ? "stretch" : "center"}
           vertical={!screens.md}
-          gap={!screens.md ? 10 : 12}
+          gap={!screens.md ? 10 : 20}
         >
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <Text
-              type="secondary"
-              style={{ fontSize: 11, display: "block", lineHeight: 1.2 }}
+          {/* ── Bên trái: Ảnh thumbnail + Tên khóa học ── */}
+          <Flex align="center" gap={!screens.md ? 12 : 14} style={{ minWidth: 0, flex: 1 }}>
+            <div
+              style={{
+                width: !screens.md ? 54 : 64,
+                height: !screens.md ? 40 : 44,
+                borderRadius: 9,
+                overflow: "hidden",
+                flexShrink: 0,
+                border: "1px solid #E2E8F0",
+                background: "#F1F5F9",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
             >
-              Khóa học đang xem
-            </Text>
-            <Flex align="center" gap={10} wrap="wrap" style={{ marginTop: 4 }}>
+              {activeCampObj?.thumbnailUrl ? (
+                <img
+                  src={activeCampObj.thumbnailUrl}
+                  alt={currentCampaignTitle}
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "cover",
+                    display: "block",
+                  }}
+                />
+              ) : (
+                <BookOutlined style={{ color: "#64748B", fontSize: !screens.md ? 18 : 20 }} />
+              )}
+            </div>
+
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <Flex align="center" gap={8} wrap="wrap" style={{ marginBottom: 2 }}>
+                <Text
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    color: "#64748B",
+                    lineHeight: 1.3,
+                  }}
+                >
+                  Khóa học đang xem
+                </Text>
+                {activeCampObj?.isHidden && (
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 500,
+                      color: "#64748B",
+                      background: "#F1F5F9",
+                      padding: "1px 6px",
+                      borderRadius: 5,
+                      lineHeight: 1.35,
+                    }}
+                  >
+                    Đang ẩn
+                  </span>
+                )}
+              </Flex>
+
               <Title
                 level={4}
                 style={{
                   margin: 0,
-                  color: "#262626",
-                  lineHeight: 1.35,
-                  fontSize: !screens.md ? 17 : 20,
+                  color: "#0F172A",
+                  fontWeight: 700,
+                  lineHeight: 1.3,
+                  letterSpacing: -0.3,
+                  fontSize: !screens.md ? 16.5 : 18.5,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
                 }}
+                title={currentCampaignTitle}
               >
                 {currentCampaignTitle}
               </Title>
+            </div>
+          </Flex>
 
-              {/* {activeCampObj && (
-                <Flex align="center" gap={6} wrap="wrap">
-                  {activeMonthCount > 0 && (
-                    <Tag
-                      icon={<CalendarOutlined />}
-                      style={{
-                        margin: 0,
-                        borderRadius: 999,
-                        fontWeight: 500,
-                        fontSize: 12,
-                        padding: "1px 10px",
-                        background: "#F4F4F6",
-                        border: "none",
-                        color: "#595959",
-                      }}
-                    >
-                      {activeMonthCount} tháng
-                    </Tag>
-                  )}
-                  <Tag
+          {/* ── Bên phải: Thông tin tổng hợp + Nút Đổi khóa học ── */}
+          <Flex
+            align={!screens.md ? "stretch" : "center"}
+            vertical={!screens.md}
+            gap={!screens.md ? 10 : 16}
+            style={{ flexShrink: 0 }}
+          >
+            {activeCampObj && (
+              <Flex
+                align="center"
+                gap={14}
+                wrap="wrap"
+                style={{
+                  fontSize: 13,
+                  color: "#64748B",
+                  paddingTop: !screens.md ? 8 : 0,
+                  borderTop: !screens.md ? "1px solid #EEF2F6" : "none",
+                }}
+              >
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 5,
+                    color: "#334155",
+                    fontWeight: 600,
+                  }}
+                >
+                  <CalendarOutlined style={{ fontSize: 12, color: "#94A3B8" }} />
+                  {activeMonthCount} tháng · {totalActiveSessions} lớp
+                </span>
+                {openActiveSessions > 0 && (
+                  <span
                     style={{
-                      margin: 0,
-                      borderRadius: 999,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 5,
                       fontWeight: 600,
-                      fontSize: 12,
-                      padding: "1px 10px",
-                      background: "#F4F4F6",
-                      border: "none",
-                      color: T.black,
+                      color: "#15803D",
                     }}
                   >
-                    {totalActiveSessions} lớp
-                  </Tag>
-                  {openActiveSessions > 0 && (
-                    <Tag
-                      color="success"
+                    <span
                       style={{
-                        margin: 0,
-                        borderRadius: 999,
-                        fontWeight: 600,
-                        fontSize: 12,
-                        padding: "1px 10px",
+                        width: 6,
+                        height: 6,
+                        borderRadius: "50%",
+                        background: "#22C55E",
                       }}
-                    >
-                      {openActiveSessions} đang mở
-                    </Tag>
-                  )}
-                </Flex>
-              )} */}
-            </Flex>
-          </div>
-          <Button
-            type="default"
-            icon={<SwapOutlined />}
-            onClick={() => setModalOpen(true)}
-            id="btn-choose-course"
-            style={{
-              flexShrink: 0,
-              borderRadius: 9,
-              fontWeight: 600,
-              color: "#1E4DB7",
-              borderColor: "#BFDBFE",
-              background: "#EBF3FE",
-              width: !screens.md ? "100%" : "auto",
-            }}
-          >
-            Chọn khóa học
-          </Button>
+                    />
+                    {openActiveSessions} đang mở
+                  </span>
+                )}
+                {fullActiveSessions > 0 && (
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 5,
+                      fontWeight: 600,
+                      color: "#DC2626",
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: "50%",
+                        background: "#EF4444",
+                      }}
+                    />
+                    {fullActiveSessions} đã đầy
+                  </span>
+                )}
+              </Flex>
+            )}
+
+            {screens.md && activeCampObj && (
+              <div
+                style={{
+                  width: 1,
+                  height: 24,
+                  background: "#E2E8F0",
+                  flexShrink: 0,
+                }}
+              />
+            )}
+
+            <Button
+              type="default"
+              icon={<SwapOutlined />}
+              onClick={() => setModalOpen(true)}
+              id="btn-choose-course"
+              className="admin-switch-course-btn"
+              style={{
+                flexShrink: 0,
+                height: 36,
+                padding: "0 15px",
+                borderRadius: 9,
+                fontWeight: 600,
+                fontSize: 13,
+                color: "#1E4DB7",
+                borderColor: "#CBD5E1",
+                background: "#FFFFFF",
+                boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
+                width: !screens.md ? "100%" : "auto",
+              }}
+            >
+              Đổi khóa học
+            </Button>
+          </Flex>
         </Flex>
       </Card>
 
@@ -282,13 +399,37 @@ const CourseSelectorCard = memo(function CourseSelectorCard({
                       transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
                     }}
                   >
-                    {/* Hàng 1: Tên khóa học + Trạng thái Đang xem / Mũi tên */}
+                    {/* Hàng 1: Thumbnail + Tên khóa học + Trạng thái Đang xem / Mũi tên */}
                     <Flex justify="space-between" align="center" gap={10}>
                       <Flex
                         align="center"
-                        gap={8}
+                        gap={10}
                         style={{ minWidth: 0, flex: 1 }}
                       >
+                        <div
+                          style={{
+                            width: 44,
+                            height: 32,
+                            borderRadius: 7,
+                            overflow: "hidden",
+                            flexShrink: 0,
+                            background: "linear-gradient(135deg, #1E4DB7 0%, #1A9BFC 100%)",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            border: "1px solid #E2E8F0",
+                          }}
+                        >
+                          {camp.thumbnailUrl ? (
+                            <img
+                              src={camp.thumbnailUrl}
+                              alt={camp.title}
+                              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                            />
+                          ) : (
+                            <BookOutlined style={{ color: "#FFFFFF", fontSize: 14 }} />
+                          )}
+                        </div>
                         <Text
                           strong
                           style={{

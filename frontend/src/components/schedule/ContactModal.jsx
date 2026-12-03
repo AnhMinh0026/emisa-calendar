@@ -137,7 +137,7 @@ const ContactModal = memo(function ContactModal({
         styles={{
           content: {
             borderRadius: isMobile ? 18 : 20,
-            padding: isMobile ? "20px 16px 20px" : "24px 26px 26px",
+            padding: isMobile ? "18px 14px 18px" : "24px 26px 26px",
             boxShadow: "0 24px 48px rgba(0, 0, 0, 0.12)",
           },
           header: {
@@ -182,7 +182,7 @@ const ContactModal = memo(function ContactModal({
                 background: "#FAFAFC",
                 border: `1px solid ${T.gray2}`,
                 borderRadius: 16,
-                padding: isMobile ? "14px" : "16px",
+                padding: isMobile ? "12px" : "16px",
                 marginBottom: 12,
               }}
             >
@@ -264,7 +264,7 @@ const ContactModal = memo(function ContactModal({
                   style={{
                     display: "grid",
                     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                    gap: 8,
+                    gap: isMobile ? 7 : 8,
                   }}
                 >
                   {lessons.map((lesson, i) => (
@@ -274,10 +274,11 @@ const ContactModal = memo(function ContactModal({
                         background: T.white,
                         border: "1px solid #ECECEE",
                         borderRadius: 11,
-                        padding: "8px 10px",
+                        padding: isMobile ? "8px 8px" : "8px 10px",
                         display: "flex",
                         flexDirection: "column",
-                        gap: 4,
+                        gap: 5,
+                        minWidth: 0,
                       }}
                     >
                       <Flex justify="space-between" align="center" gap={4}>
@@ -286,6 +287,7 @@ const ContactModal = memo(function ContactModal({
                             fontSize: 11.5,
                             color: T.gray3,
                             fontWeight: 600,
+                            whiteSpace: "nowrap",
                           }}
                         >
                           Buổi {lesson.lessonNumber}
@@ -296,6 +298,7 @@ const ContactModal = memo(function ContactModal({
                             fontWeight: 700,
                             color: T.black,
                             letterSpacing: -0.2,
+                            whiteSpace: "nowrap",
                           }}
                         >
                           {dayjs(lesson.date).format("DD/MM")}
@@ -304,24 +307,42 @@ const ContactModal = memo(function ContactModal({
 
                       <div
                         style={{
-                          fontSize: 12,
+                          fontSize: isMobile ? 11.5 : 12,
                           fontWeight: 600,
                           color: "#3A3A3C",
                           background: "#FAFAFC",
                           border: "1px solid #E5E5EA",
                           borderRadius: 6,
-                          padding: "3px 8px",
+                          padding: isMobile ? "3px 5px" : "3px 8px",
                           textAlign: "center",
+                          lineHeight: 1.35,
+                          letterSpacing: isMobile ? -0.3 : -0.2,
+                          fontVariantNumeric: "tabular-nums",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          gap: 5,
+                          gap: isMobile ? 4 : 5,
                         }}
                       >
                         <ClockCircleOutlined
-                          style={{ fontSize: 11, color: "#8E8E93" }}
+                          style={{
+                            fontSize: isMobile ? 10.5 : 11,
+                            color: "#8E8E93",
+                            flexShrink: 0,
+                          }}
                         />
-                        <span>{lesson.timeSlot || session.timeSlot}</span>
+                        <span
+                          style={{
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                          }}
+                        >
+                          {lesson.timeSlot || session.timeSlot}
+                        </span>
                       </div>
                     </div>
                   ))}

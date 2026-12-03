@@ -13,6 +13,8 @@ import {
   SwapOutlined,
   CheckOutlined,
   ArrowRightOutlined,
+  BookOutlined,
+  TeamOutlined,
 } from "@ant-design/icons";
 import { T } from "../../constants";
 
@@ -61,6 +63,7 @@ const StudentCourseSelector = memo(function StudentCourseSelector({
     unpaidCount: 0,
     sessionCount: 0,
   };
+  const paidCount = Math.max(0, (activeStats.studentCount || 0) - (activeStats.unpaidCount || 0));
 
   return (
     <>
@@ -69,9 +72,9 @@ const StudentCourseSelector = memo(function StudentCourseSelector({
         style={{
           marginBottom: 16,
           borderRadius: 12,
-          border: "1px solid #ECECEE",
-          background: "#FFFFFF",
-          boxShadow: "0 1px 2px rgba(0, 0, 0, 0.02)",
+          border: "1px solid #E2E8F0",
+          background: "#FAFBFD",
+          boxShadow: "0 1px 3px rgba(15, 23, 42, 0.03)",
         }}
         styles={{ body: { padding: !screens.md ? "12px 14px" : "13px 18px" } }}
       >
@@ -79,85 +82,200 @@ const StudentCourseSelector = memo(function StudentCourseSelector({
           justify="space-between"
           align={!screens.md ? "stretch" : "center"}
           vertical={!screens.md}
-          gap={!screens.md ? 10 : 12}
+          gap={!screens.md ? 10 : 20}
         >
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <Text
+          {/* ── Bên trái: Ảnh thumbnail + Tên khóa học ── */}
+          <Flex align="center" gap={!screens.md ? 12 : 14} style={{ minWidth: 0, flex: 1 }}>
+            <div
               style={{
-                fontSize: 11.5,
-                color: "#8E8E93",
-                fontWeight: 500,
-                display: "block",
-                lineHeight: 1.2,
+                width: !screens.md ? 54 : 64,
+                height: !screens.md ? 40 : 44,
+                borderRadius: 9,
+                overflow: "hidden",
+                flexShrink: 0,
+                border: "1px solid #E2E8F0",
+                background: "#F1F5F9",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
-              Khóa học đang xem
-            </Text>
-            <Flex align="baseline" gap={12} wrap="wrap" style={{ marginTop: 4 }}>
+              {activeCampaign?.thumbnailUrl ? (
+                <img
+                  src={activeCampaign.thumbnailUrl}
+                  alt={activeCampaign.title}
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "cover",
+                    display: "block",
+                  }}
+                />
+              ) : (
+                <BookOutlined style={{ color: "#64748B", fontSize: !screens.md ? 18 : 20 }} />
+              )}
+            </div>
+
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <Flex align="center" gap={8} wrap="wrap" style={{ marginBottom: 2 }}>
+                <Text
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    color: "#64748B",
+                    lineHeight: 1.3,
+                  }}
+                >
+                  Khóa học đang xem
+                </Text>
+                {activeCampaign?.isHidden && (
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 500,
+                      color: "#64748B",
+                      background: "#F1F5F9",
+                      padding: "1px 6px",
+                      borderRadius: 5,
+                      lineHeight: 1.35,
+                    }}
+                  >
+                    Đang ẩn
+                  </span>
+                )}
+              </Flex>
+
               <Title
                 level={4}
                 style={{
                   margin: 0,
-                  color: T.black,
-                  lineHeight: 1.35,
-                  fontSize: !screens.md ? 17 : 19,
+                  color: "#0F172A",
+                  fontWeight: 700,
+                  lineHeight: 1.3,
                   letterSpacing: -0.3,
+                  fontSize: !screens.md ? 16.5 : 18.5,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
                 }}
+                title={activeCampaign?.title}
               >
                 {activeCampaign?.title ?? "—"}
               </Title>
+            </div>
+          </Flex>
 
-              {activeCampaign && (
-                <Flex align="center" gap={10} wrap="wrap" style={{ fontSize: 13 }}>
-                  <span style={{ color: "#64748B" }}>
-                    Tổng:{" "}
-                    <strong style={{ color: "#0F172A" }}>
-                      {activeStats.studentCount} học viên
-                    </strong>
-                  </span>
-                  {activeStats.unpaidCount > 0 && (
+          {/* ── Bên phải: Thông tin tổng hợp + Nút Đổi khóa học ── */}
+          <Flex
+            align={!screens.md ? "stretch" : "center"}
+            vertical={!screens.md}
+            gap={!screens.md ? 10 : 16}
+            style={{ flexShrink: 0 }}
+          >
+            {activeCampaign && (
+              <Flex
+                align="center"
+                gap={14}
+                wrap="wrap"
+                style={{
+                  fontSize: 13,
+                  color: "#64748B",
+                  paddingTop: !screens.md ? 8 : 0,
+                  borderTop: !screens.md ? "1px solid #EEF2F6" : "none",
+                }}
+              >
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 5,
+                    fontWeight: 600,
+                    color: "#334155",
+                  }}
+                >
+                  <TeamOutlined style={{ fontSize: 12, color: "#94A3B8" }} />
+                  {activeStats.studentCount} học viên
+                  {activeStats.sessionCount > 0 ? ` · ${activeStats.sessionCount} lớp` : ""}
+                </span>
+                {paidCount > 0 && (
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 5,
+                      fontWeight: 600,
+                      color: "#15803D",
+                    }}
+                  >
                     <span
                       style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 5,
-                        fontWeight: 600,
-                        color: "#B45309",
+                        width: 6,
+                        height: 6,
+                        borderRadius: "50%",
+                        background: "#22C55E",
                       }}
-                    >
-                      <span
-                        style={{
-                          width: 6,
-                          height: 6,
-                          borderRadius: "50%",
-                          background: "#FEC90F",
-                        }}
-                      />
-                      {activeStats.unpaidCount} còn nợ
-                    </span>
-                  )}
-                </Flex>
-              )}
-            </Flex>
-          </div>
+                    />
+                    {paidCount} đóng đủ
+                  </span>
+                )}
+                {activeStats.unpaidCount > 0 && (
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 5,
+                      fontWeight: 600,
+                      color: "#B45309",
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: "50%",
+                        background: "#F59E0B",
+                      }}
+                    />
+                    {activeStats.unpaidCount} còn nợ
+                  </span>
+                )}
+              </Flex>
+            )}
 
-          <Button
-            type="default"
-            icon={<SwapOutlined />}
-            onClick={() => setModalOpen(true)}
-            id="btn-choose-student-course"
-            style={{
-              flexShrink: 0,
-              borderRadius: 9,
-              fontWeight: 600,
-              color: "#1E4DB7",
-              borderColor: "#BFDBFE",
-              background: "#EBF3FE",
-              width: !screens.md ? "100%" : "auto",
-            }}
-          >
-            Chọn khóa học
-          </Button>
+            {screens.md && activeCampaign && (
+              <div
+                style={{
+                  width: 1,
+                  height: 24,
+                  background: "#E2E8F0",
+                  flexShrink: 0,
+                }}
+              />
+            )}
+
+            <Button
+              type="default"
+              icon={<SwapOutlined />}
+              onClick={() => setModalOpen(true)}
+              id="btn-choose-student-course"
+              className="admin-switch-course-btn"
+              style={{
+                flexShrink: 0,
+                height: 36,
+                padding: "0 15px",
+                borderRadius: 9,
+                fontWeight: 600,
+                fontSize: 13,
+                color: "#1E4DB7",
+                borderColor: "#CBD5E1",
+                background: "#FFFFFF",
+                boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
+                width: !screens.md ? "100%" : "auto",
+              }}
+            >
+              Đổi khóa học
+            </Button>
+          </Flex>
         </Flex>
       </Card>
 
@@ -272,9 +390,33 @@ const StudentCourseSelector = memo(function StudentCourseSelector({
                     <Flex justify="space-between" align="center" gap={10}>
                       <Flex
                         align="center"
-                        gap={8}
+                        gap={10}
                         style={{ minWidth: 0, flex: 1 }}
                       >
+                        <div
+                          style={{
+                            width: 44,
+                            height: 32,
+                            borderRadius: 7,
+                            overflow: "hidden",
+                            flexShrink: 0,
+                            background: "linear-gradient(135deg, #1E4DB7 0%, #1A9BFC 100%)",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            border: "1px solid #E2E8F0",
+                          }}
+                        >
+                          {camp.thumbnailUrl ? (
+                            <img
+                              src={camp.thumbnailUrl}
+                              alt={camp.title}
+                              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                            />
+                          ) : (
+                            <BookOutlined style={{ color: "#FFFFFF", fontSize: 14 }} />
+                          )}
+                        </div>
                         <Text
                           strong
                           style={{
