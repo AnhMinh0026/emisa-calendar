@@ -25,12 +25,13 @@ const { Text } = Typography;
 
 /**
  * Modal / Drawer Thêm mới hoặc Chỉnh sửa Feedback học viên
- * Trên Web chia 2 cột song song (Trái: Ảnh feedback, Phải: Thông tin tùy chọn & Ẩn/Hiện)
+ * Phân loại tự động lấy danh sách Khóa học đã tạo trong hệ thống
  */
 export default function FeedbackFormModal({
   open,
   editTarget,
-  campaigns,
+  campaigns = [],
+  defaultCampaignId = null,
   submitting,
   onClose,
   onSubmit,
@@ -59,13 +60,13 @@ export default function FeedbackFormModal({
       form.setFieldsValue({
         imageUrl: '',
         imagePublicId: '',
-        campaignId: undefined,
+        campaignId: defaultCampaignId || undefined,
         studentName: '',
         caption: '',
         isPublicVisible: true,
       });
     }
-  }, [open, editTarget, form]);
+  }, [open, editTarget, defaultCampaignId, form]);
 
   const handleClose = () => {
     form.resetFields();
@@ -271,7 +272,7 @@ export default function FeedbackFormModal({
                     transition: 'all 0.2s ease',
                   }}
                 >
-                  <Spin spinning={uploadingImg} tip="Đang tải ảnh lên...">
+                  <Spin spinning={uploadingImg} description="Đang tải ảnh lên...">
                     <div
                       style={{
                         width: 46,
@@ -300,15 +301,15 @@ export default function FeedbackFormModal({
             </Form.Item>
           </Col>
 
-          {/* Cột phải: Thông tin bổ sung (tùy chọn) & Trạng thái hiển thị */}
+          {/* Cột phải: Chọn Khóa học (Tab phân loại động), Thông tin tùy chọn & Ẩn/Hiện */}
           <Col xs={24} md={12}>
             <Form.Item
               name="campaignId"
-              label="Thuộc khóa học (tùy chọn)"
+              label="Phân loại theo Khóa học (Tab hiển thị)"
               style={{ marginBottom: 14 }}
             >
               <Select
-                placeholder="Chọn khóa học để phân loại..."
+                placeholder="Chọn khóa học đã tạo..."
                 allowClear
                 showSearch
                 optionFilterProp="label"

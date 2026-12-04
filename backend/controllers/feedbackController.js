@@ -30,7 +30,7 @@ const handleServerError = (res, fn, error) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const getAllFeedbacks = async (req, res) => {
   try {
-    const { isPublic, campaignId } = req.query;
+    const { isPublic, campaignId, category } = req.query;
     const filter = {};
 
     if (isPublic === 'true') {
@@ -39,6 +39,10 @@ const getAllFeedbacks = async (req, res) => {
 
     if (campaignId && mongoose.Types.ObjectId.isValid(campaignId)) {
       filter.campaignId = campaignId;
+    }
+
+    if (typeof category === 'string' && category.trim()) {
+      filter.category = category.trim();
     }
 
     const feedbacks = await Feedback.find(filter)
@@ -93,7 +97,7 @@ const uploadFeedbackImage = async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const createFeedback = async (req, res) => {
   try {
-    const { imageUrl, imagePublicId, studentName, campaignId, caption, isHidden } = req.body;
+    const { imageUrl, imagePublicId, studentName, category, campaignId, caption, isHidden } = req.body;
 
     if (!imageUrl || typeof imageUrl !== 'string' || !imageUrl.trim()) {
       return res.status(400).json({
@@ -114,6 +118,7 @@ const createFeedback = async (req, res) => {
       imageUrl: imageUrl.trim(),
       imagePublicId: typeof imagePublicId === 'string' ? imagePublicId.trim() : '',
       studentName: typeof studentName === 'string' ? studentName.trim() : '',
+      category: typeof category === 'string' ? category.trim() : '',
       campaignId: validCampaignId,
       caption: typeof caption === 'string' ? caption.trim() : '',
       isHidden: isHidden !== undefined ? Boolean(isHidden) : false,
@@ -149,7 +154,7 @@ const updateFeedback = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy feedback.' });
     }
 
-    const { imageUrl, imagePublicId, studentName, campaignId, caption, isHidden } = req.body;
+    const { imageUrl, imagePublicId, studentName, category, campaignId, caption, isHidden } = req.body;
     const updateFields = {};
 
     if (imageUrl !== undefined) {
@@ -165,6 +170,10 @@ const updateFeedback = async (req, res) => {
 
     if (studentName !== undefined) {
       updateFields.studentName = typeof studentName === 'string' ? studentName.trim() : '';
+    }
+
+    if (category !== undefined) {
+      updateFields.category = typeof category === 'string' ? category.trim() : '';
     }
 
     if (caption !== undefined) {

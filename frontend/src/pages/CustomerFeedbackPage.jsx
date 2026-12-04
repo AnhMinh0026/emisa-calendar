@@ -28,6 +28,9 @@ export default function CustomerFeedbackPage() {
   const [feedbacks, setFeedbacks] = useState(
     () => api.getCached("/feedbacks?isPublic=true")?.data ?? [],
   );
+  const [publicCampaigns, setPublicCampaigns] = useState(
+    () => api.getCached("/campaigns?isPublic=true")?.data ?? [],
+  );
   const [contactLinks, setContactLinks] = useState(
     () => api.getCached("/settings/contact_links")?.data?.value ?? null,
   );
@@ -40,13 +43,15 @@ export default function CustomerFeedbackPage() {
     let ignore = false;
     Promise.all([
       api.fetchCached("/feedbacks?isPublic=true"),
+      api.fetchCached("/campaigns?isPublic=true").catch(() => ({ data: [] })),
       api
         .fetchCached("/settings/contact_links")
         .catch(() => ({ data: { value: {} } })),
     ])
-      .then(([fbRes, settingsRes]) => {
+      .then(([fbRes, campRes, settingsRes]) => {
         if (ignore) return;
         setFeedbacks(fbRes?.data ?? []);
+        setPublicCampaigns(campRes?.data ?? []);
         setContactLinks(settingsRes?.data?.value ?? {});
       })
       .catch(() => {
@@ -61,30 +66,63 @@ export default function CustomerFeedbackPage() {
     };
   }, []);
 
-  const courseFilters = useMemo(() => {
-    const map = new Map();
+  // Danh sách Tab Khóa học động theo đúng thứ tự các khóa học đã tạo
+  const courseTabs = useMemo(() => {
+    const countMap = new Map();
+    const titleFallback = new Map();
+
     feedbacks.forEach((fb) => {
       const c = fb.campaignId;
-      if (c?._id && c?.title) {
-        if (!map.has(c._id)) {
-          map.set(c._id, { _id: c._id, title: c.title, count: 0 });
-        }
-        map.get(c._id).count += 1;
+      if (c?._id) {
+        const id = String(c._id);
+        countMap.set(id, (countMap.get(id) || 0) + 1);
+        if (c.title) titleFallback.set(id, c.title);
       }
     });
-    return Array.from(map.values());
-  }, [feedbacks]);
+
+    const ordered = [];
+    const seen = new Set();
+
+    // Ưu tiên đúng thứ tự khóa học từ /campaigns?isPublic=true
+    publicCampaigns.forEach((c) => {
+      if (!c?._id) return;
+      const id = String(c._id);
+      if (countMap.has(id)) {
+        ordered.push({
+          _id: id,
+          title: c.title || titleFallback.get(id) || "",
+          count: countMap.get(id),
+        });
+        seen.add(id);
+      }
+    });
+
+    // Bổ sung các khóa học khác có ảnh feedback (nếu khóa đó đang ẩn lịch nhưng vẫn có ảnh feedback)
+    countMap.forEach((count, id) => {
+      if (!seen.has(id) && titleFallback.get(id)) {
+        ordered.push({
+          _id: id,
+          title: titleFallback.get(id),
+          count,
+        });
+      }
+    });
+
+    return ordered;
+  }, [feedbacks, publicCampaigns]);
 
   const activeCourseId = useMemo(() => {
     if (selectedCourseId === "ALL") return "ALL";
-    return courseFilters.some((c) => c._id === selectedCourseId)
+    return courseTabs.some((c) => c._id === selectedCourseId)
       ? selectedCourseId
       : "ALL";
-  }, [selectedCourseId, courseFilters]);
+  }, [selectedCourseId, courseTabs]);
 
   const visibleFeedbacks = useMemo(() => {
     if (activeCourseId === "ALL") return feedbacks;
-    return feedbacks.filter((fb) => fb.campaignId?._id === activeCourseId);
+    return feedbacks.filter(
+      (fb) => String(fb.campaignId?._id ?? "") === activeCourseId,
+    );
   }, [feedbacks, activeCourseId]);
 
   return (
@@ -138,10 +176,10 @@ export default function CustomerFeedbackPage() {
           </div>
         </section>
 
-        {/* Full-Width Cream Kinetic Marquee */}
+        {/* Full-Width Kinetic Marquee */}
         <KineticMarquee />
 
-        {/* Masonry Gallery Section on Seamless Wine Red (#790B13) */}
+        {/* Masonry Gallery Section on Seamless Wine Red (#59070D) */}
         <main
           style={{
             position: "relative",
@@ -152,18 +190,18 @@ export default function CustomerFeedbackPage() {
             minHeight: "48vh",
           }}
         >
-          {/* Bộ lọc theo khóa học (100% Duotone Cream & Wine Red) */}
-          {!loading && courseFilters.length > 0 && (
+          {/* Thanh Tab phân loại tự động theo các Khóa học đã tạo */}
+          {!loading && courseTabs.length > 0 && (
             <div
               className="feedback-filter-bar user-reveal"
               style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: isMobile ? "flex-start" : "center",
-                gap: 8,
+                gap: 10,
                 overflowX: "auto",
                 paddingBottom: 6,
-                marginBottom: isMobile ? 20 : 32,
+                marginBottom: isMobile ? 22 : 34,
                 scrollbarWidth: "none",
                 msOverflowStyle: "none",
               }}
@@ -179,7 +217,7 @@ export default function CustomerFeedbackPage() {
                 Tất cả ({feedbacks.length})
               </button>
 
-              {courseFilters.map((course) => {
+              {courseTabs.map((course) => {
                 const isActive = activeCourseId === course._id;
                 return (
                   <button
@@ -238,10 +276,8 @@ export default function CustomerFeedbackPage() {
               <Image.PreviewGroup>
                 <div className="feedback-masonry-grid">
                   {visibleFeedbacks.map((fb, idx) => {
-                    const hasMeta = Boolean(
-                      fb.studentName?.trim() ||
-                      fb.caption?.trim() ||
-                      fb.campaignId?.title,
+                    const hasTextMeta = Boolean(
+                      fb.studentName?.trim() || fb.caption?.trim(),
                     );
 
                     return (
@@ -263,6 +299,7 @@ export default function CustomerFeedbackPage() {
                             alt={
                               fb.studentName ||
                               fb.caption ||
+                              fb.campaignId?.title ||
                               "Feedback học viên Emisa"
                             }
                             width="100%"
@@ -275,7 +312,7 @@ export default function CustomerFeedbackPage() {
                           />
                         </div>
 
-                        {hasMeta && (
+                        {hasTextMeta && (
                           <div
                             style={{
                               padding: isMobile
@@ -291,10 +328,7 @@ export default function CustomerFeedbackPage() {
                                   letterSpacing: "0.06em",
                                   textTransform: "uppercase",
                                   color: "var(--red-soft)",
-                                  marginBottom:
-                                    fb.studentName?.trim() || fb.caption?.trim()
-                                      ? 4
-                                      : 0,
+                                  marginBottom: 4,
                                   lineHeight: 1.3,
                                 }}
                               >

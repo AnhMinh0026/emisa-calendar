@@ -29,6 +29,14 @@ const feedbackSchema = new mongoose.Schema(
       default: '',
     },
 
+    /** Phân loại / Mã tab hiển thị (VD: 'BASIC', '1:1', 'ADV') */
+    category: {
+      type: String,
+      trim: true,
+      default: '',
+      index: true,
+    },
+
     /** Khóa học liên quan (tùy chọn — dùng để lọc feedback theo khóa học) */
     campaignId: {
       type: mongoose.Schema.Types.ObjectId,

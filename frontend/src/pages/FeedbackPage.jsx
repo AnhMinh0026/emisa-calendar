@@ -16,6 +16,8 @@ import {
   Flex,
   Grid,
   Pagination,
+  Tabs,
+  Tag,
 } from 'antd';
 import {
   EditOutlined,
@@ -37,6 +39,8 @@ const VISIBILITY_OPTIONS = [
   { value: 'hidden', label: 'Đang ẩn' },
 ];
 
+const TAB_ALL = '__ALL__';
+const TAB_UNASSIGNED = '__UNASSIGNED__';
 const PAGE_SIZE = 12;
 
 export default function FeedbackPage() {
@@ -55,14 +59,15 @@ export default function FeedbackPage() {
   const [submitting, setSubmitting] = useState(false);
   const [batchUploading, setBatchUploading] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
+  const [updatingCourseId, setUpdatingCourseId] = useState(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
 
-  // ── State Filter & Phân trang ──────────────────────────────────────────────
+  // ── Tab Khóa học đang chọn & bộ lọc phụ ────────────────────────────────────
+  const [activeCourseTab, setActiveCourseTab] = useState(TAB_ALL);
   const [searchText, setSearchText] = useState('');
   const debouncedSearch = useDebounce(searchText, 200);
-  const [filterCampaignId, setFilterCampaignId] = useState(null);
   const [filterVisibility, setFilterVisibility] = useState(null);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [page, setPage] = useState(1);
@@ -113,9 +118,53 @@ export default function FeedbackPage() {
     loadData(true);
   }, [loadData]);
 
-  // ── Bộ lọc cục bộ ──────────────────────────────────────────────────────────
+  // ── Đếm số lượng ảnh feedback theo từng Khóa học đã tạo ────────────────────
+  const courseStats = useMemo(() => {
+    const counts = new Map();
+    let unassigned = 0;
+    feedbacks.forEach((fb) => {
+      const cid = fb.campaignId?._id ?? fb.campaignId;
+      if (!cid) {
+        unassigned += 1;
+      } else {
+        const key = String(cid);
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+    });
+    return { counts, unassigned };
+  }, [feedbacks]);
+
+  // Danh sách khóa học đầy đủ (từ /campaigns + khóa học còn gắn trên feedback nếu đã lưu trữ)
+  const courseList = useMemo(() => {
+    const map = new Map();
+    campaigns.forEach((c) => {
+      if (c?._id) map.set(String(c._id), { _id: String(c._id), title: c.title });
+    });
+    feedbacks.forEach((fb) => {
+      const c = fb.campaignId;
+      if (c?._id && !map.has(String(c._id))) {
+        map.set(String(c._id), { _id: String(c._id), title: c.title });
+      }
+    });
+    return Array.from(map.values());
+  }, [campaigns, feedbacks]);
+
+  const activeCourseObj = useMemo(
+    () => courseList.find((c) => c._id === activeCourseTab) ?? null,
+    [courseList, activeCourseTab],
+  );
+
+  // ── Bộ lọc theo Tab Khóa học + Tìm kiếm / Trạng thái ───────────────────────
   const filteredFeedbacks = useMemo(() => {
     let list = feedbacks;
+
+    if (activeCourseTab === TAB_UNASSIGNED) {
+      list = list.filter((fb) => !(fb.campaignId?._id ?? fb.campaignId));
+    } else if (activeCourseTab !== TAB_ALL) {
+      list = list.filter(
+        (fb) => String(fb.campaignId?._id ?? fb.campaignId ?? '') === activeCourseTab,
+      );
+    }
 
     if (debouncedSearch.trim()) {
       const kw = debouncedSearch.trim().toLowerCase();
@@ -127,12 +176,6 @@ export default function FeedbackPage() {
       );
     }
 
-    if (filterCampaignId) {
-      list = list.filter(
-        (fb) => String(fb.campaignId?._id ?? fb.campaignId) === String(filterCampaignId),
-      );
-    }
-
     if (filterVisibility === 'visible') {
       list = list.filter((fb) => !fb.isHidden);
     } else if (filterVisibility === 'hidden') {
@@ -140,15 +183,12 @@ export default function FeedbackPage() {
     }
 
     return list;
-  }, [feedbacks, debouncedSearch, filterCampaignId, filterVisibility]);
+  }, [feedbacks, activeCourseTab, debouncedSearch, filterVisibility]);
 
-  const hasActiveFilter = Boolean(
-    searchText.trim() || filterCampaignId || filterVisibility,
-  );
+  const hasActiveFilter = Boolean(searchText.trim() || filterVisibility);
 
   const resetFilters = useCallback(() => {
     setSearchText('');
-    setFilterCampaignId(null);
     setFilterVisibility(null);
     setPage(1);
   }, []);
@@ -199,6 +239,39 @@ export default function FeedbackPage() {
     }
   };
 
+  // Đổi nhanh khóa học trực tiếp ngay trên thẻ ảnh (1 click)
+  const handleQuickCourseChange = useCallback(
+    async (record, nextCampaignId) => {
+      const normalized = nextCampaignId || null;
+      setUpdatingCourseId(record._id);
+      try {
+        const { data } = await api.put(`/feedbacks/${record._id}`, {
+          campaignId: normalized,
+        });
+        setFeedbacks((prev) =>
+          prev.map((item) =>
+            item._id === record._id
+              ? data?.data?._id
+                ? data.data
+                : { ...item, campaignId: normalized }
+              : item,
+          ),
+        );
+        const courseTitle = courseList.find((c) => c._id === normalized)?.title;
+        message.success(
+          courseTitle
+            ? `Đã chuyển ảnh vào "${courseTitle}".`
+            : 'Đã gỡ liên kết khóa học.',
+        );
+      } catch (err) {
+        message.error(err.message || 'Không thể cập nhật khóa học.');
+      } finally {
+        setUpdatingCourseId(null);
+      }
+    },
+    [courseList, message],
+  );
+
   const handleToggleHidden = useCallback(
     async (record) => {
       const newHidden = !record.isHidden;
@@ -241,7 +314,12 @@ export default function FeedbackPage() {
     [message],
   );
 
-  // ── Tải nhanh nhiều ảnh cùng lúc lên Cloudinary & tạo Feedback ────────────
+  // ── Tải nhanh nhiều ảnh cùng lúc (tự động gắn đúng Khóa học của Tab đang mở) ─
+  const targetUploadCampaignId =
+    activeCourseTab !== TAB_ALL && activeCourseTab !== TAB_UNASSIGNED
+      ? activeCourseTab
+      : null;
+
   const handleBatchUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     if (batchFileInputRef.current) {
@@ -279,7 +357,7 @@ export default function FeedbackPage() {
           const createRes = await api.post('/feedbacks', {
             imageUrl: uploadRes.data.data.imageUrl,
             imagePublicId: uploadRes.data.data.imagePublicId || '',
-            campaignId: filterCampaignId || null,
+            campaignId: targetUploadCampaignId,
             isHidden: false,
           });
           if (createRes.data?.data) {
@@ -291,7 +369,11 @@ export default function FeedbackPage() {
 
       if (newlyCreated.length > 0) {
         setFeedbacks((prev) => [...newlyCreated.reverse(), ...prev]);
-        message.success(`Đã tải lên thành công ${successCount} ảnh feedback!`);
+        message.success(
+          activeCourseObj
+            ? `Đã tải ${successCount} ảnh vào "${activeCourseObj.title}"!`
+            : `Đã tải lên thành công ${successCount} ảnh feedback!`,
+        );
       } else {
         message.error('Không thể tải ảnh lên. Vui lòng kiểm tra cấu hình Cloudinary.');
       }
@@ -310,6 +392,61 @@ export default function FeedbackPage() {
   const visibleCount = useMemo(
     () => feedbacks.filter((f) => !f.isHidden).length,
     [feedbacks],
+  );
+
+  // Tab động theo toàn bộ Khóa học đã tạo trong hệ thống
+  const tabItems = useMemo(() => {
+    const items = [
+      {
+        key: TAB_ALL,
+        label: (
+          <Flex align="center" gap={6}>
+            <span>Tất cả</span>
+            <Tag style={{ margin: 0, borderRadius: 999, fontSize: 11 }}>
+              {feedbacks.length}
+            </Tag>
+          </Flex>
+        ),
+      },
+      ...courseList.map((course) => {
+        const count = courseStats.counts.get(course._id) || 0;
+        return {
+          key: course._id,
+          label: (
+            <Flex align="center" gap={6}>
+              <span>{course.title}</span>
+              <Tag
+                color={activeCourseTab === course._id ? 'blue' : undefined}
+                style={{ margin: 0, borderRadius: 999, fontSize: 11 }}
+              >
+                {count}
+              </Tag>
+            </Flex>
+          ),
+        };
+      }),
+    ];
+
+    if (courseStats.unassigned > 0) {
+      items.push({
+        key: TAB_UNASSIGNED,
+        label: (
+          <Flex align="center" gap={6}>
+            <span>Chưa gắn khóa học</span>
+            <Tag color="orange" style={{ margin: 0, borderRadius: 999, fontSize: 11 }}>
+              {courseStats.unassigned}
+            </Tag>
+          </Flex>
+        ),
+      });
+    }
+
+    return items;
+  }, [feedbacks.length, courseList, courseStats, activeCourseTab]);
+
+  const courseSelectOptions = useMemo(
+    () => courseList.map((c) => ({ value: c._id, label: c.title })),
+    [courseList],
   );
 
   const maxPage = Math.max(1, Math.ceil(filteredFeedbacks.length / PAGE_SIZE));
@@ -349,7 +486,29 @@ export default function FeedbackPage() {
         addBtnId="btn-add-feedback"
       />
 
-      {/* Thanh tải nhanh nhiều ảnh + Bộ lọc */}
+      {/* Thanh Tab động lấy trực tiếp từ các Khóa học đã tạo */}
+      <div
+        style={{
+          background: '#FFFFFF',
+          border: '1px solid #ECECEE',
+          borderRadius: 12,
+          padding: screens.md ? '4px 16px 0' : '4px 12px 0',
+          marginBottom: 14,
+        }}
+      >
+        <Tabs
+          activeKey={activeCourseTab}
+          onChange={(key) => {
+            setActiveCourseTab(key);
+            setPage(1);
+          }}
+          items={tabItems}
+          style={{ marginBottom: 0 }}
+          tabBarStyle={{ marginBottom: 0 }}
+        />
+      </div>
+
+      {/* Thanh tải nhanh nhiều ảnh (tự động gắn vào Tab Khóa học đang chọn) */}
       <Flex
         justify="space-between"
         align="center"
@@ -358,7 +517,14 @@ export default function FeedbackPage() {
         style={{ marginBottom: 14 }}
       >
         <Text type="secondary" style={{ fontSize: 13 }}>
-          Bấm vào từng ảnh để xem phóng to · Có thể tải nhanh tối đa 10 ảnh cùng lúc
+          {activeCourseObj ? (
+            <>
+              Đang xem tab <strong>{activeCourseObj.title}</strong> — Ảnh tải lên sẽ tự động gắn
+              vào khóa học này
+            </>
+          ) : (
+            'Chọn một tab khóa học ở trên để tải ảnh trực tiếp vào khóa đó, hoặc đổi khóa học nhanh ngay trên từng ảnh'
+          )}
         </Text>
 
         <Button
@@ -375,7 +541,11 @@ export default function FeedbackPage() {
           }}
           id="btn-batch-upload-feedback"
         >
-          {batchUploading ? 'Đang tải nhiều ảnh...' : 'Tải nhanh nhiều ảnh'}
+          {batchUploading
+            ? 'Đang tải nhiều ảnh...'
+            : activeCourseObj
+              ? `Tải nhanh vào "${activeCourseObj.title}"`
+              : 'Tải nhanh nhiều ảnh'}
         </Button>
       </Flex>
 
@@ -389,7 +559,7 @@ export default function FeedbackPage() {
       >
         <Col xs={24} sm={12} md={8}>
           <Input.Search
-            placeholder="Tìm theo tên học viên, ghi chú..."
+            placeholder="Tìm theo tên học viên, ghi chú, khóa học..."
             allowClear
             value={searchText}
             onChange={(e) => {
@@ -398,23 +568,6 @@ export default function FeedbackPage() {
             }}
             style={{ width: '100%' }}
             id="search-feedback"
-          />
-        </Col>
-
-        <Col xs={24} sm={12} md={6}>
-          <Select
-            placeholder="Lọc theo khóa học"
-            allowClear
-            showSearch
-            optionFilterProp="label"
-            value={filterCampaignId}
-            onChange={(val) => {
-              setFilterCampaignId(val ?? null);
-              setPage(1);
-            }}
-            options={campaigns.map((c) => ({ value: c._id, label: c.title }))}
-            style={{ width: '100%' }}
-            id="filter-feedback-campaign"
           />
         </Col>
 
@@ -434,7 +587,7 @@ export default function FeedbackPage() {
         </Col>
       </FilterToolbar>
 
-      {/* Lưới ảnh Feedback (Tối ưu cho cả Desktop và Mobile) */}
+      {/* Lưới ảnh Feedback */}
       {loading ? (
         <Row gutter={[16, 16]}>
           {[1, 2, 3, 4].map((n) => (
@@ -457,7 +610,9 @@ export default function FeedbackPage() {
             description={
               hasActiveFilter
                 ? 'Không tìm thấy ảnh feedback nào phù hợp với bộ lọc.'
-                : 'Chưa có ảnh feedback nào. Hãy bấm "Thêm Feedback" hoặc "Tải nhanh nhiều ảnh"!'
+                : activeCourseObj
+                  ? `Khóa "${activeCourseObj.title}" chưa có ảnh feedback nào. Hãy bấm "Tải nhanh" hoặc "Thêm Feedback"!`
+                  : 'Chưa có ảnh feedback nào. Hãy bấm "Thêm Feedback" hoặc "Tải nhanh nhiều ảnh"!'
             }
           />
         </div>
@@ -465,209 +620,200 @@ export default function FeedbackPage() {
         <>
           <Image.PreviewGroup>
             <Row gutter={[16, 16]}>
-              {pagedFeedbacks.map((item) => (
-                <Col key={item._id} xs={24} sm={12} md={8} xl={6}>
-                  <div
-                    style={{
-                      height: '100%',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      background: '#FFFFFF',
-                      border: '1px solid #ECECEE',
-                      borderRadius: 14,
-                      overflow: 'hidden',
-                      boxShadow: '0 1px 3px rgba(0, 0, 0, 0.03)',
-                      opacity: item.isHidden ? 0.72 : 1,
-                      transition: 'opacity 0.2s ease, box-shadow 0.2s ease',
-                    }}
-                  >
-                    {/* Ảnh Feedback */}
+              {pagedFeedbacks.map((item) => {
+                const currentCourseId = item.campaignId?._id ?? item.campaignId ?? undefined;
+                return (
+                  <Col key={item._id} xs={24} sm={12} md={8} xl={6}>
                     <div
                       style={{
-                        position: 'relative',
-                        width: '100%',
-                        height: screens.md ? 220 : 210,
-                        background: '#F4F6FA',
-                        overflow: 'hidden',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Image
-                        src={item.imageUrl}
-                        alt={item.studentName || 'Feedback học viên'}
-                        width="100%"
-                        height={screens.md ? 220 : 210}
-                        style={{ objectFit: 'cover', display: 'block' }}
-                        preview={{ mask: 'Xem ảnh gốc' }}
-                      />
-
-                      {item.isHidden && (
-                        <span
-                          style={{
-                            position: 'absolute',
-                            top: 10,
-                            left: 10,
-                            pointerEvents: 'none',
-                            fontSize: 11,
-                            fontWeight: 600,
-                            color: '#FFFFFF',
-                            background: 'rgba(15, 23, 42, 0.72)',
-                            backdropFilter: 'blur(6px)',
-                            padding: '2px 9px',
-                            borderRadius: 999,
-                          }}
-                        >
-                          Đang ẩn
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Thông tin kèm theo */}
-                    <div
-                      style={{
-                        padding: '12px 14px',
-                        flex: 1,
+                        height: '100%',
                         display: 'flex',
                         flexDirection: 'column',
-                        justifyContent: 'space-between',
-                        gap: 10,
+                        background: '#FFFFFF',
+                        border: '1px solid #ECECEE',
+                        borderRadius: 14,
+                        overflow: 'hidden',
+                        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.03)',
+                        opacity: item.isHidden ? 0.72 : 1,
+                        transition: 'opacity 0.2s ease, box-shadow 0.2s ease',
                       }}
                     >
-                      <div>
-                        <Flex justify="space-between" align="center" gap={6} style={{ marginBottom: 4 }}>
-                          {item.campaignId?.title ? (
-                            <span
-                              style={{
-                                fontSize: 11.5,
-                                fontWeight: 600,
-                                color: '#1E4DB7',
-                                background: '#EFF6FF',
-                                padding: '2px 8px',
-                                borderRadius: 6,
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                maxWidth: '75%',
-                              }}
-                              title={item.campaignId.title}
-                            >
-                              {item.campaignId.title}
-                            </span>
-                          ) : (
-                            <span style={{ fontSize: 11.5, color: '#94A3B8' }}>
-                              Chưa gắn khóa học
-                            </span>
-                          )}
+                      {/* Ảnh Feedback */}
+                      <div
+                        style={{
+                          position: 'relative',
+                          width: '100%',
+                          height: screens.md ? 220 : 210,
+                          background: '#F4F6FA',
+                          overflow: 'hidden',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Image
+                          src={item.imageUrl}
+                          alt={item.studentName || 'Feedback học viên'}
+                          width="100%"
+                          height={screens.md ? 220 : 210}
+                          style={{ objectFit: 'cover', display: 'block' }}
+                          preview={{ mask: 'Xem ảnh gốc' }}
+                        />
 
-                          <span style={{ fontSize: 11, color: '#94A3B8', flexShrink: 0 }}>
-                            {item.createdAt ? dayjs(item.createdAt).format('DD/MM/YY') : ''}
+                        {item.isHidden && (
+                          <span
+                            style={{
+                              position: 'absolute',
+                              top: 10,
+                              left: 10,
+                              pointerEvents: 'none',
+                              fontSize: 11,
+                              fontWeight: 600,
+                              color: '#FFFFFF',
+                              background: 'rgba(15, 23, 42, 0.72)',
+                              backdropFilter: 'blur(6px)',
+                              padding: '2px 9px',
+                              borderRadius: 999,
+                            }}
+                          >
+                            Đang ẩn
                           </span>
-                        </Flex>
-
-                        {item.studentName?.trim() && (
-                          <Text
-                            strong
-                            style={{
-                              display: 'block',
-                              fontSize: 13.5,
-                              color: T.black,
-                              marginTop: 4,
-                            }}
-                          >
-                            {item.studentName}
-                          </Text>
-                        )}
-
-                        {item.caption?.trim() ? (
-                          <Text
-                            style={{
-                              display: '-webkit-box',
-                              WebkitLineClamp: 2,
-                              WebkitBoxOrient: 'vertical',
-                              overflow: 'hidden',
-                              color: '#64748B',
-                              fontSize: 12.5,
-                              lineHeight: 1.45,
-                              marginTop: 3,
-                            }}
-                          >
-                            {item.caption}
-                          </Text>
-                        ) : (
-                          !item.studentName?.trim() && (
-                            <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 4 }}>
-                              Chỉ hiển thị hình ảnh
-                            </Text>
-                          )
                         )}
                       </div>
 
-                      {/* Thanh công cụ: Switch Hiện/Ẩn + Sửa + Xóa */}
-                      <Flex
-                        justify="space-between"
-                        align="center"
+                      {/* Thông tin kèm theo + Đổi nhanh Khóa học ngay trên thẻ */}
+                      <div
                         style={{
-                          paddingTop: 10,
-                          borderTop: '1px solid #F1F5F9',
+                          padding: '12px 14px',
+                          flex: 1,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'space-between',
+                          gap: 10,
                         }}
                       >
-                        <Tooltip
-                          title={
-                            !item.isHidden
-                              ? 'Đang hiện trên trang khách (Bấm để ẩn)'
-                              : 'Đang ẩn khỏi trang khách (Bấm để hiện)'
-                          }
-                        >
-                          <Switch
-                            size="small"
-                            checked={!item.isHidden}
-                            loading={togglingId === item._id}
-                            onChange={() => handleToggleHidden(item)}
-                            checkedChildren="Hiện"
-                            unCheckedChildren="Ẩn"
-                            style={{
-                              backgroundColor: !item.isHidden ? '#34C759' : undefined,
-                            }}
-                          />
-                        </Tooltip>
-
-                        <Flex gap={4}>
-                          <Tooltip title="Chỉnh sửa">
-                            <Button
-                              type="text"
+                        <div>
+                          <Flex align="center" justify="space-between" gap={8} style={{ marginBottom: 6 }}>
+                            <Select
                               size="small"
-                              icon={<EditOutlined />}
-                              onClick={() => openEdit(item)}
-                              id={`btn-edit-feedback-${item._id}`}
+                              placeholder="Chọn khóa học..."
+                              allowClear
+                              showSearch
+                              optionFilterProp="label"
+                              loading={updatingCourseId === item._id}
+                              value={currentCourseId ? String(currentCourseId) : undefined}
+                              onChange={(val) => handleQuickCourseChange(item, val ?? null)}
+                              options={courseSelectOptions}
+                              style={{ flex: 1, minWidth: 0 }}
+                            />
+                            <span style={{ fontSize: 11, color: '#94A3B8', flexShrink: 0 }}>
+                              {item.createdAt ? dayjs(item.createdAt).format('DD/MM/YY') : ''}
+                            </span>
+                          </Flex>
+
+                          {item.studentName?.trim() && (
+                            <Text
+                              strong
+                              style={{
+                                display: 'block',
+                                fontSize: 13.5,
+                                color: T.black,
+                                marginTop: 4,
+                              }}
+                            >
+                              {item.studentName}
+                            </Text>
+                          )}
+
+                          {item.caption?.trim() ? (
+                            <Text
+                              style={{
+                                display: '-webkit-box',
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: 'vertical',
+                                overflow: 'hidden',
+                                color: '#64748B',
+                                fontSize: 12.5,
+                                lineHeight: 1.45,
+                                marginTop: 3,
+                              }}
+                            >
+                              {item.caption}
+                            </Text>
+                          ) : (
+                            !item.studentName?.trim() && (
+                              <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 2 }}>
+                                Chỉ hiển thị hình ảnh
+                              </Text>
+                            )
+                          )}
+                        </div>
+
+                        {/* Thanh công cụ: Switch Hiện/Ẩn + Sửa + Xóa */}
+                        <Flex
+                          justify="space-between"
+                          align="center"
+                          style={{
+                            paddingTop: 10,
+                            borderTop: '1px solid #F1F5F9',
+                          }}
+                        >
+                          <Tooltip
+                            title={
+                              !item.isHidden
+                                ? 'Đang hiện trên trang khách (Bấm để ẩn)'
+                                : 'Đang ẩn khỏi trang khách (Bấm để hiện)'
+                            }
+                          >
+                            <Switch
+                              size="small"
+                              checked={!item.isHidden}
+                              loading={togglingId === item._id}
+                              onChange={() => handleToggleHidden(item)}
+                              checkedChildren="Hiện"
+                              unCheckedChildren="Ẩn"
+                              style={{
+                                backgroundColor: !item.isHidden ? '#34C759' : undefined,
+                              }}
                             />
                           </Tooltip>
-                          <Popconfirm
-                            title="Xóa ảnh feedback"
-                            description="Ảnh này sẽ bị xóa khỏi hệ thống và Cloudinary. Tiếp tục?"
-                            onConfirm={() => handleDelete(item)}
-                            okText="Xóa"
-                            okButtonProps={{ danger: true }}
-                            cancelText="Hủy"
-                            placement="topRight"
-                          >
-                            <Tooltip title="Xóa">
+
+                          <Flex gap={4}>
+                            <Tooltip title="Chỉnh sửa">
                               <Button
                                 type="text"
                                 size="small"
-                                danger
-                                icon={<DeleteOutlined />}
-                                id={`btn-delete-feedback-${item._id}`}
+                                icon={<EditOutlined />}
+                                onClick={() => openEdit(item)}
+                                id={`btn-edit-feedback-${item._id}`}
                               />
                             </Tooltip>
-                          </Popconfirm>
+                            <Popconfirm
+                              title="Xóa ảnh feedback"
+                              description="Ảnh này sẽ bị xóa khỏi hệ thống và Cloudinary. Tiếp tục?"
+                              onConfirm={() => handleDelete(item)}
+                              okText="Xóa"
+                              okButtonProps={{ danger: true }}
+                              cancelText="Hủy"
+                              placement="topRight"
+                            >
+                              <Tooltip title="Xóa">
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  danger
+                                  icon={<DeleteOutlined />}
+                                  id={`btn-delete-feedback-${item._id}`}
+                                />
+                              </Tooltip>
+                            </Popconfirm>
+                          </Flex>
                         </Flex>
-                      </Flex>
+                      </div>
                     </div>
-                  </div>
-                </Col>
-              ))}
+                  </Col>
+                );
+              })}
             </Row>
           </Image.PreviewGroup>
 
@@ -691,7 +837,8 @@ export default function FeedbackPage() {
       <FeedbackFormModal
         open={modalOpen}
         editTarget={editTarget}
-        campaigns={campaigns}
+        campaigns={courseList}
+        defaultCampaignId={targetUploadCampaignId}
         submitting={submitting}
         onClose={closeModal}
         onSubmit={handleSubmit}
