@@ -1,11 +1,5 @@
 import { memo, useState, useEffect, useRef, useCallback, useMemo } from "react";
-import {
-  Modal,
-  ConfigProvider,
-  Flex,
-  Typography,
-  message,
-} from "antd";
+import { Modal, ConfigProvider, Flex, Typography, message } from "antd";
 import {
   FacebookFilled,
   EnvironmentFilled,
@@ -15,9 +9,41 @@ import {
   ExportOutlined,
   RightOutlined,
 } from "@ant-design/icons";
-import { T } from "../../constants";
+import MagneticButton from "./MagneticButton";
 
 const { Text } = Typography;
+
+/**
+ * Biểu tượng Zalo Duotone sắc nét (giữ 100% bảng màu #59070D & #FFF0DC)
+ */
+function ZaloDuotoneIcon({ size = 18 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      style={{ display: "block" }}
+    >
+      <path
+        d="M12 2.75C6.75 2.75 2.5 6.53 2.5 11.2C2.5 13.79 3.82 16.11 5.91 17.66C5.67 19.01 4.96 20.38 4.46 21.05C4.29 21.28 4.48 21.6 4.76 21.55C6.56 21.23 8.15 20.43 9.21 19.6C10.1 19.83 11.03 19.95 12 19.95C17.25 19.95 21.5 16.17 21.5 11.5C21.5 6.83 17.25 2.75 12 2.75Z"
+        fill="currentColor"
+        fillOpacity="0.18"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8.5 8.8H14.9L8.7 14.9H15.3"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 /**
  * Trích xuất URL src từ mã <iframe> Google Maps hoặc tự động tạo link embed từ Địa chỉ Studio
@@ -39,11 +65,7 @@ function resolveMapEmbedSrc(rawEmbed = "", fallbackAddress = "") {
 }
 
 /**
- * Nút tròn nổi (Speed-Dial Contact & Studio Map Widget) với hiệu ứng Spring Stagger mượt mà.
- * Khi bấm vào nút tròn sẽ bung 3 lựa chọn theo nhịp:
- *  1. Facebook
- *  2. Zalo
- *  3. Địa chỉ Studio (Có dòng địa chỉ bấm nhảy thẳng sang Google Maps + Bản đồ Google Maps nhúng trực tiếp)
+ * Nút tròn nổi Hỗ trợ (FAB góc dưới bên phải) — Duotone #FFF0DC & #59070D + Magnetic Hover
  */
 const FloatingContactWidget = memo(function FloatingContactWidget({
   contactLinks,
@@ -72,7 +94,6 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
     [rawMapEmbed, studioAddress],
   );
 
-  // Đóng menu khi click ra ngoài
   useEffect(() => {
     if (!open) return undefined;
     const handleClickOutside = (e) => {
@@ -120,9 +141,7 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
       onClick: handleSelectFacebook,
       delayOpen: "80ms",
       delayClose: "0ms",
-      iconBg: "linear-gradient(135deg, #1877F2 0%, #0C5DC7 100%)",
-      iconShadow: "0 6px 14px rgba(24, 119, 242, 0.28)",
-      icon: <FacebookFilled style={{ color: "#FFFFFF", fontSize: 17 }} />,
+      icon: <FacebookFilled style={{ color: "var(--cream-main)", fontSize: 17 }} />,
     },
     {
       key: "zalo",
@@ -132,19 +151,10 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
       onClick: handleSelectZalo,
       delayOpen: "40ms",
       delayClose: "35ms",
-      iconBg: "#EBF4FF",
-      iconShadow: "0 6px 14px rgba(0, 104, 255, 0.18)",
       icon: (
-        <img
-          src="/icons8-zalo-48.png"
-          alt="Zalo"
-          style={{
-            width: 22,
-            height: 22,
-            objectFit: "contain",
-            display: "block",
-          }}
-        />
+        <span style={{ color: "var(--cream-main)", display: "inline-flex" }}>
+          <ZaloDuotoneIcon size={18} />
+        </span>
       ),
     },
     {
@@ -155,28 +165,16 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
       onClick: handleSelectAddress,
       delayOpen: "0ms",
       delayClose: "70ms",
-      iconBg: "linear-gradient(135deg, #F43F5E 0%, #E11D48 100%)",
-      iconShadow: "0 6px 14px rgba(225, 29, 72, 0.28)",
-      icon: <EnvironmentFilled style={{ color: "#FFFFFF", fontSize: 17 }} />,
+      icon: (
+        <EnvironmentFilled style={{ color: "var(--cream-main)", fontSize: 17 }} />
+      ),
     },
   ];
 
   return (
     <>
-      <div
-        ref={containerRef}
-        style={{
-          position: "fixed",
-          right: 22,
-          bottom: 22,
-          zIndex: 990,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "flex-end",
-          pointerEvents: "none",
-        }}
-      >
-        {/* Danh sách 3 lựa chọn bung lên với hiệu ứng Staggered Spring mượt mà */}
+      <div ref={containerRef} className="user-fab-wrap">
+        {/* Speed-Dial Menu Items (Duotone #FFF0DC cards + #59070D icon badges) */}
         <div
           aria-hidden={!open}
           style={{
@@ -194,22 +192,8 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
               type="button"
               id={item.id}
               onClick={item.onClick}
-              className="floating-contact-item"
+              className="user-fab-item"
               style={{
-                width: 244,
-                border: "1px solid rgba(236, 236, 238, 0.95)",
-                background: "rgba(255, 255, 255, 0.96)",
-                backdropFilter: "blur(16px)",
-                WebkitBackdropFilter: "blur(16px)",
-                padding: "10px 12px",
-                borderRadius: 16,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 11,
-                textAlign: "left",
-                boxShadow: "0 10px 26px rgba(15, 23, 42, 0.10)",
                 opacity: open ? 1 : 0,
                 transform: open
                   ? "translateY(0) scale(1)"
@@ -223,8 +207,8 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
                     width: 38,
                     height: 38,
                     borderRadius: 12,
-                    background: item.iconBg,
-                    boxShadow: item.iconShadow,
+                    background: "var(--red-main)",
+                    boxShadow: "0 6px 14px -4px rgba(54, 3, 7, 0.45)",
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -238,9 +222,9 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
                     style={{
                       fontSize: 13.5,
                       fontWeight: 700,
-                      color: T.black,
+                      color: "var(--red-main)",
                       lineHeight: 1.25,
-                      letterSpacing: -0.2,
+                      letterSpacing: "-0.015em",
                     }}
                   >
                     {item.title}
@@ -248,7 +232,7 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
                   <div
                     style={{
                       fontSize: 11.5,
-                      color: "#6E6E73",
+                      color: "var(--red-soft)",
                       lineHeight: 1.3,
                       marginTop: 2,
                       whiteSpace: "nowrap",
@@ -262,64 +246,39 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
               </Flex>
               <span
                 style={{
-                  width: 22,
-                  height: 22,
+                  width: 24,
+                  height: 24,
                   borderRadius: "50%",
-                  background: "#F5F5F7",
+                  background: "rgba(89, 7, 13, 0.08)",
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
                   flexShrink: 0,
                 }}
               >
-                <RightOutlined style={{ fontSize: 10, color: "#8E8E93" }} />
+                <RightOutlined style={{ fontSize: 10, color: "var(--red-main)" }} />
               </span>
             </button>
           ))}
         </div>
 
-        {/* Nút tròn chính (Trigger) */}
-        <button
-          type="button"
+        {/* Nút tròn Hỗ trợ (FAB nền #FFF0DC, icon tai nghe #59070D + Magnetic Hover) */}
+        <MagneticButton
           id="btn-floating-contact-toggle"
           aria-label="Thông tin liên hệ và địa chỉ"
           onClick={() => setOpen((prev) => !prev)}
-          className="floating-contact-trigger"
+          className="user-fab-btn"
+          strength={0.34}
+          maxOffset={9}
           style={{
             pointerEvents: "auto",
-            width: 54,
-            height: 54,
-            borderRadius: "50%",
-            border: "1px solid rgba(255, 255, 255, 0.16)",
-            background: open
-              ? "#1D1D1F"
-              : "linear-gradient(135deg, #2C2C2E 0%, #1D1D1F 100%)",
-            color: T.white,
-            cursor: "pointer",
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            boxShadow: "0 10px 28px rgba(29, 29, 31, 0.26)",
+            background: open ? "var(--red-dark)" : "var(--cream-main)",
+            color: open ? "var(--cream-main)" : "var(--red-main)",
+            border: open
+              ? "1.5px solid var(--cream-line)"
+              : "1.5px solid rgba(89, 7, 13, 0.14)",
           }}
         >
-          {/* Chấm xanh trạng thái hoạt động ở góc nút tròn */}
-          {!open && (
-            <span
-              style={{
-                position: "absolute",
-                top: 3,
-                right: 3,
-                width: 11,
-                height: 11,
-                borderRadius: "50%",
-                background: "#22C55E",
-                border: "2px solid #FFFFFF",
-                boxShadow: "0 2px 6px rgba(34, 197, 94, 0.45)",
-              }}
-            />
-          )}
-
-          {/* Icon xoay mượt mà khi đóng/mở */}
           <span
             style={{
               display: "inline-flex",
@@ -332,16 +291,25 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
             }}
           >
             {open ? (
-              <CloseOutlined style={{ fontSize: 18 }} />
+              <CloseOutlined className="user-fab-icon-close" />
             ) : (
-              <CustomerServiceOutlined style={{ fontSize: 22 }} />
+              <CustomerServiceOutlined className="user-fab-icon-headset" />
             )}
           </span>
-        </button>
+        </MagneticButton>
       </div>
 
-      {/* Modal hiển thị Địa chỉ dạng Text (bấm vào nhảy tới Google Maps) + Bản đồ nhúng trực tiếp */}
-      <ConfigProvider theme={{ token: { colorPrimary: T.black } }}>
+      {/* Modal Địa chỉ Studio & Bản đồ (100% Duotone #FFF0DC / #59070D) */}
+      <ConfigProvider
+        theme={{
+          token: {
+            colorPrimary: "#59070D",
+            colorTextBase: "#59070D",
+            colorBgElevated: "#FFFFFF",
+            fontFamily: '"Be Vietnam Pro", "Inter", sans-serif',
+          },
+        }}
+      >
         <Modal
           open={addressModalOpen}
           onCancel={() => setAddressModalOpen(false)}
@@ -349,30 +317,31 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
           width={480}
           centered
           destroyOnHidden
-          className="minimal-course-modal"
+          className="user-theme-modal"
           styles={{
+            mask: {
+              backgroundColor: "rgba(54, 3, 7, 0.72)",
+              backdropFilter: "blur(6px)",
+            },
             content: {
-              borderRadius: 20,
-              padding: "22px 22px 22px",
-              boxShadow: "0 24px 48px rgba(0, 0, 0, 0.14)",
+              padding: "22px 24px 24px",
             },
           }}
           title={
-            <Flex align="center" gap={10}>
+            <Flex align="center" gap={11}>
               <span
                 style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 11,
-                  background:
-                    "linear-gradient(135deg, #F43F5E 0%, #E11D48 100%)",
-                  color: "#FFFFFF",
+                  width: 38,
+                  height: 38,
+                  borderRadius: 12,
+                  background: "var(--red-main)",
+                  color: "var(--cream-main)",
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
                   fontSize: 17,
                   flexShrink: 0,
-                  boxShadow: "0 4px 12px rgba(225, 29, 72, 0.25)",
+                  boxShadow: "0 6px 14px -4px rgba(54, 3, 7, 0.45)",
                 }}
               >
                 <EnvironmentFilled />
@@ -381,17 +350,22 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
                 <Text
                   strong
                   style={{
-                    fontSize: 17.5,
-                    color: T.black,
+                    fontSize: 18,
+                    color: "var(--red-main)",
                     display: "block",
                     lineHeight: 1.25,
-                    letterSpacing: -0.3,
+                    letterSpacing: "-0.02em",
+                    fontWeight: 800,
                   }}
                 >
                   Địa chỉ Studio
                 </Text>
                 <Text
-                  style={{ fontSize: 12.5, color: T.gray3, fontWeight: 400 }}
+                  style={{
+                    fontSize: 12.5,
+                    color: "var(--red-soft)",
+                    fontWeight: 400,
+                  }}
                 >
                   Nhấn vào địa chỉ hoặc bản đồ để xem chỉ đường
                 </Text>
@@ -399,51 +373,37 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
             </Flex>
           }
         >
-          {/* Khối Địa chỉ dạng Text — bấm trực tiếp nhảy thẳng tới Google Maps */}
           {studioAddress ? (
             <a
               href={resolvedMapUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="address-text-link"
+              className="user-address-link"
               id="link-studio-address-text"
-              style={{
-                display: "block",
-                background: "#FAFAFC",
-                border: `1px solid ${T.gray2}`,
-                borderRadius: 14,
-                padding: "12px 14px",
-                marginTop: 12,
-                marginBottom: 12,
-                color: T.black,
-                cursor: "pointer",
-              }}
+              style={{ marginTop: 14, marginBottom: 14 }}
             >
-              {/* Dòng 1: Trọn 100% chiều ngang cho text địa chỉ nằm gọn 1 dòng */}
               <div
                 style={{
                   fontSize: 14,
-                  fontWeight: 600,
-                  color: T.black,
-                  lineHeight: 1.4,
-                  letterSpacing: -0.2,
+                  fontWeight: 700,
+                  color: "var(--red-main)",
+                  lineHeight: 1.45,
                 }}
               >
                 {studioAddress}
               </div>
 
-              {/* Dòng 2: Hướng dẫn mở bản đồ + Icon mở tab nằm cùng hàng bên dưới */}
               <Flex
                 justify="space-between"
                 align="center"
                 gap={8}
-                style={{ marginTop: 6 }}
+                style={{ marginTop: 8 }}
               >
                 <div
                   style={{
                     fontSize: 12,
-                    color: "#1E4DB7",
-                    fontWeight: 500,
+                    color: "var(--red-soft)",
+                    fontWeight: 600,
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 5,
@@ -455,15 +415,14 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
 
                 <span
                   style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: 6,
-                    background: "#FFFFFF",
-                    border: "1px solid #ECECEE",
+                    width: 26,
+                    height: 26,
+                    borderRadius: 8,
+                    background: "var(--red-main)",
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    color: "#1E4DB7",
+                    color: "var(--cream-main)",
                     flexShrink: 0,
                   }}
                 >
@@ -474,15 +433,15 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
           ) : (
             <div
               style={{
-                background: "#FAFAFC",
-                border: `1px solid ${T.gray2}`,
+                background: "rgba(89, 7, 13, 0.05)",
+                border: "1px solid var(--red-line)",
                 borderRadius: 14,
                 padding: "14px 16px",
-                marginTop: 12,
-                marginBottom: 12,
+                marginTop: 14,
+                marginBottom: 14,
                 fontSize: 13.5,
-                color: T.gray3,
-                lineHeight: 1.5,
+                color: "var(--red-soft)",
+                lineHeight: 1.55,
               }}
             >
               Địa chỉ Studio đang được cập nhật. Bạn vui lòng nhắn tin qua
@@ -490,16 +449,14 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
             </div>
           )}
 
-          {/* Khung Bản đồ Google Maps nhúng trực tiếp */}
           {embedMapSrc && (
             <div
               style={{
                 borderRadius: 14,
                 overflow: "hidden",
-                border: `1px solid ${T.gray2}`,
+                border: "1px solid var(--red-line)",
                 height: 240,
-                background: "#F2F2F7",
-                boxShadow: "inset 0 1px 2px rgba(0, 0, 0, 0.04)",
+                background: "rgba(89, 7, 13, 0.08)",
               }}
             >
               <iframe

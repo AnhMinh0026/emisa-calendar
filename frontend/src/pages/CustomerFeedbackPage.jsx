@@ -1,11 +1,25 @@
 import { useEffect, useState, useMemo } from "react";
-import { Typography, Flex, Spin, Image, Grid } from "antd";
+import { Typography, Flex, Spin, Image, Grid, ConfigProvider } from "antd";
+import { PictureOutlined } from "@ant-design/icons";
 import api from "../services/api";
-import { T } from "../constants";
 import PublicNavHeader from "../components/schedule/PublicNavHeader";
+import LiquidSilkHeroBg from "../components/schedule/LiquidSilkHeroBg";
+import KineticMarquee from "../components/schedule/KineticMarquee";
 import FloatingContactWidget from "../components/schedule/FloatingContactWidget";
+import UserFooter from "../components/schedule/UserFooter";
+import "../styles/userTheme.css";
 
 const { Text } = Typography;
+
+const USER_ANTD_THEME = {
+  token: {
+    colorPrimary: "#59070D",
+    colorTextBase: "#59070D",
+    colorBgContainer: "#FFFFFF",
+    borderRadius: 12,
+    fontFamily: '"Be Vietnam Pro", "Inter", -apple-system, BlinkMacSystemFont, sans-serif',
+  },
+};
 
 export default function CustomerFeedbackPage() {
   const screens = Grid.useBreakpoint();
@@ -47,7 +61,6 @@ export default function CustomerFeedbackPage() {
     };
   }, []);
 
-  // Danh sách các khóa học có xuất hiện trong feedback để hiện thanh lọc
   const courseFilters = useMemo(() => {
     const map = new Map();
     feedbacks.forEach((fb) => {
@@ -75,225 +88,260 @@ export default function CustomerFeedbackPage() {
   }, [feedbacks, activeCourseId]);
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: T.white,
-        fontFamily:
-          '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif',
-      }}
-    >
-      <PublicNavHeader
-        title="Feedback Học Viên"
-        activeTab="feedback"
-      />
+    <ConfigProvider theme={USER_ANTD_THEME}>
+      <div className="user-theme">
+        <PublicNavHeader activeTab="feedback" />
 
-      <div
-        style={{
-          maxWidth: 1240,
-          margin: "0 auto",
-          padding: isMobile ? "8px 14px 72px" : "10px 20px 80px",
-        }}
-      >
-        {/* Dòng giới thiệu nhẹ nhàng */}
-        <div
+        {/* Matching Duotone Luxury Hero + 3D Liquid Silk Ribbon */}
+        <section
+          className="user-hero"
           style={{
-            textAlign: "center",
-            marginBottom: courseFilters.length > 0 ? (isMobile ? 16 : 22) : (isMobile ? 18 : 28),
+            marginTop: isMobile ? -58 : -66,
+            paddingTop: isMobile ? 96 : 114,
+            paddingBottom: isMobile ? 44 : 60,
+            paddingLeft: isMobile ? 18 : 24,
+            paddingRight: isMobile ? 18 : 24,
+            minHeight: isMobile ? 250 : 320,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
-          <Text
-            style={{
-              color: T.gray3,
-              fontSize: isMobile ? 13.5 : 15,
-              fontWeight: 500,
-            }}
-          >
-            Thành phẩm từ các học viên
-          </Text>
-        </div>
+          <LiquidSilkHeroBg />
 
-        {/* Bộ lọc theo khóa học (chỉ hiện nếu có feedback gắn khóa học) */}
-        {!loading && courseFilters.length > 0 && (
-          <div
-            className="feedback-filter-bar"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: isMobile ? "flex-start" : "center",
-              gap: 8,
-              overflowX: "auto",
-              paddingBottom: 6,
-              marginBottom: isMobile ? 16 : 26,
-              scrollbarWidth: "none",
-              msOverflowStyle: "none",
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => setSelectedCourseId("ALL")}
-              className={`feedback-course-pill ${activeCourseId === "ALL" ? "active" : ""}`}
+          <div className="user-hero-content">
+            <span className="user-hero-eyebrow user-reveal user-reveal-delay-1">
+              EMISA MAKEUP ACADEMY
+            </span>
+
+            <h1
+              className="user-hero-title user-reveal user-reveal-delay-2"
               style={{
-                flexShrink: 0,
-                border:
-                  activeCourseId === "ALL"
-                    ? "1px solid #B86B7B"
-                    : "1px solid #E5E5EA",
-                background: activeCourseId === "ALL" ? "#FDF2F5" : T.white,
-                color: activeCourseId === "ALL" ? "#A85D6E" : "#52525B",
-                borderRadius: 999,
-                padding: isMobile ? "6px 14px" : "7px 16px",
-                fontSize: isMobile ? 12.5 : 13,
-                fontWeight: activeCourseId === "ALL" ? 600 : 500,
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-                transition: "all 0.22s ease",
+                fontSize: isMobile
+                  ? "clamp(42px, 12vw, 56px)"
+                  : "clamp(56px, 6.4vw, 84px)",
               }}
             >
-              Tất cả ({feedbacks.length})
-            </button>
+              FEEDBACK
+            </h1>
 
-            {courseFilters.map((course) => {
-              const isActive = activeCourseId === course._id;
-              return (
-                <button
-                  key={course._id}
-                  type="button"
-                  onClick={() => setSelectedCourseId(course._id)}
-                  className={`feedback-course-pill ${isActive ? "active" : ""}`}
-                  style={{
-                    flexShrink: 0,
-                    border: isActive
-                      ? "1px solid #B86B7B"
-                      : "1px solid #E5E5EA",
-                    background: isActive ? "#FDF2F5" : T.white,
-                    color: isActive ? "#A85D6E" : "#52525B",
-                    borderRadius: 999,
-                    padding: isMobile ? "6px 14px" : "7px 16px",
-                    fontSize: isMobile ? 12.5 : 13,
-                    fontWeight: isActive ? 600 : 500,
-                    cursor: "pointer",
-                    whiteSpace: "nowrap",
-                    transition: "all 0.22s ease",
-                  }}
-                >
-                  {course.title} ({course.count})
-                </button>
-              );
-            })}
+            <p
+              className="user-hero-subtitle user-reveal user-reveal-delay-3"
+              style={{
+                fontSize: isMobile ? 13.5 : 15.5,
+                marginTop: isMobile ? 18 : 22,
+                marginBottom: 0,
+              }}
+            >
+              Thành phẩm từ các học viên tại EMISA Makeup Academy
+            </p>
           </div>
-        )}
+        </section>
 
-        {/* Nội dung thư viện ảnh Feedback (Masonry giữ nguyên tỉ lệ ảnh gốc) */}
-        {loading ? (
-          <Flex justify="center" style={{ padding: "84px 0" }}>
-            <Spin size="large" />
-          </Flex>
-        ) : visibleFeedbacks.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "76px 16px" }}>
-            <div style={{ fontSize: 38, marginBottom: 12 }}>✨</div>
-            <Text style={{ color: T.gray3, fontSize: 15 }}>
-              Hiện chưa có ảnh feedback nào được chia sẻ.
-            </Text>
-          </div>
-        ) : (
-          <div key={activeCourseId} className="schedule-view-enter">
-            <Image.PreviewGroup>
-              <div className="feedback-masonry-grid">
-                {visibleFeedbacks.map((fb) => {
-                  const hasMeta = Boolean(
-                    fb.studentName?.trim() ||
-                    fb.caption?.trim() ||
-                    fb.campaignId?.title,
-                  );
+        {/* Full-Width Cream Kinetic Marquee */}
+        <KineticMarquee />
 
-                  return (
-                    <div
-                      key={fb._id}
-                      className="feedback-gallery-card"
-                      style={{
-                        borderRadius: isMobile ? 14 : 16,
-                        background: T.white,
-                        border: "1px solid #EFEFF4",
-                        overflow: "hidden",
-                        boxShadow: "0 2px 12px rgba(0, 0, 0, 0.03)",
-                      }}
-                    >
-                      <div style={{ width: "100%", background: "#F8F8FA" }}>
-                        <Image
-                          src={fb.imageUrl}
-                          alt={fb.studentName || fb.caption || "Feedback học viên Emisa"}
-                          width="100%"
-                          style={{
-                            width: "100%",
-                            height: "auto",
-                            display: "block",
-                          }}
-                          preview={{ mask: null }}
-                        />
-                      </div>
+        {/* Masonry Gallery Section on Seamless Wine Red (#790B13) */}
+        <main
+          style={{
+            position: "relative",
+            zIndex: 3,
+            maxWidth: 1240,
+            margin: "0 auto",
+            padding: isMobile ? "28px 16px 32px" : "44px 24px 40px",
+            minHeight: "48vh",
+          }}
+        >
+          {/* Bộ lọc theo khóa học (100% Duotone Cream & Wine Red) */}
+          {!loading && courseFilters.length > 0 && (
+            <div
+              className="feedback-filter-bar user-reveal"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: isMobile ? "flex-start" : "center",
+                gap: 8,
+                overflowX: "auto",
+                paddingBottom: 6,
+                marginBottom: isMobile ? 20 : 32,
+                scrollbarWidth: "none",
+                msOverflowStyle: "none",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedCourseId("ALL")}
+                className={`user-feedback-pill ${activeCourseId === "ALL" ? "is-active" : ""}`}
+                style={{
+                  fontSize: isMobile ? 12.5 : 13,
+                }}
+              >
+                Tất cả ({feedbacks.length})
+              </button>
 
-                      {hasMeta && (
+              {courseFilters.map((course) => {
+                const isActive = activeCourseId === course._id;
+                return (
+                  <button
+                    key={course._id}
+                    type="button"
+                    onClick={() => setSelectedCourseId(course._id)}
+                    className={`user-feedback-pill ${isActive ? "is-active" : ""}`}
+                    style={{
+                      fontSize: isMobile ? 12.5 : 13,
+                    }}
+                  >
+                    {course.title} ({course.count})
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Thư viện ảnh Feedback Masonry */}
+          {loading ? (
+            <Flex justify="center" style={{ padding: "88px 0" }}>
+              <Spin size="large" />
+            </Flex>
+          ) : visibleFeedbacks.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "76px 16px" }}>
+              <div
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: "50%",
+                  background: "rgba(255, 255, 255, 0.1)",
+                  border: "1px solid var(--cream-line)",
+                  color: "var(--cream-main)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 22,
+                  marginBottom: 14,
+                }}
+              >
+                <PictureOutlined />
+              </div>
+              <Text
+                style={{
+                  color: "var(--cream-soft)",
+                  fontSize: 15,
+                  display: "block",
+                  fontFamily: "var(--font-body)",
+                }}
+              >
+                Hiện chưa có ảnh feedback nào được chia sẻ.
+              </Text>
+            </div>
+          ) : (
+            <div key={activeCourseId} className="user-reveal">
+              <Image.PreviewGroup>
+                <div className="feedback-masonry-grid">
+                  {visibleFeedbacks.map((fb, idx) => {
+                    const hasMeta = Boolean(
+                      fb.studentName?.trim() ||
+                      fb.caption?.trim() ||
+                      fb.campaignId?.title,
+                    );
+
+                    return (
+                      <article
+                        key={fb._id}
+                        className="user-feedback-card user-card-stagger"
+                        style={{
+                          animationDelay: `${Math.min(idx, 10) * 50}ms`,
+                        }}
+                      >
                         <div
                           style={{
-                            padding: isMobile ? "10px 11px 12px" : "12px 14px 14px",
+                            width: "100%",
+                            background: "rgba(89, 7, 13, 0.08)",
                           }}
                         >
-                          {fb.campaignId?.title && (
-                            <div
-                              style={{
-                                fontSize: 11,
-                                fontWeight: 600,
-                                color: "#A85D6E",
-                                marginBottom:
-                                  fb.studentName?.trim() || fb.caption?.trim()
-                                    ? 4
-                                    : 0,
-                                lineHeight: 1.3,
-                              }}
-                            >
-                              {fb.campaignId.title}
-                            </div>
-                          )}
-
-                          {fb.studentName?.trim() && (
-                            <div
-                              style={{
-                                fontSize: isMobile ? 13 : 13.5,
-                                fontWeight: 700,
-                                color: T.black,
-                                lineHeight: 1.35,
-                              }}
-                            >
-                              {fb.studentName}
-                            </div>
-                          )}
-
-                          {fb.caption?.trim() && (
-                            <div
-                              style={{
-                                fontSize: isMobile ? 12 : 13,
-                                color: "#6E6E73",
-                                lineHeight: 1.5,
-                                marginTop: fb.studentName?.trim() ? 4 : 0,
-                              }}
-                            >
-                              {fb.caption}
-                            </div>
-                          )}
+                          <Image
+                            src={fb.imageUrl}
+                            alt={
+                              fb.studentName ||
+                              fb.caption ||
+                              "Feedback học viên Emisa"
+                            }
+                            width="100%"
+                            style={{
+                              width: "100%",
+                              height: "auto",
+                              display: "block",
+                            }}
+                            preview={{ mask: null }}
+                          />
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </Image.PreviewGroup>
-          </div>
-        )}
-      </div>
 
-      {/* Nút tròn nổi Thông tin liên hệ & Địa chỉ Studio */}
-      <FloatingContactWidget contactLinks={contactLinks} />
-    </div>
+                        {hasMeta && (
+                          <div
+                            style={{
+                              padding: isMobile
+                                ? "11px 12px 13px"
+                                : "13px 15px 15px",
+                            }}
+                          >
+                            {fb.campaignId?.title && (
+                              <div
+                                style={{
+                                  fontSize: 10.5,
+                                  fontWeight: 700,
+                                  letterSpacing: "0.06em",
+                                  textTransform: "uppercase",
+                                  color: "var(--red-soft)",
+                                  marginBottom:
+                                    fb.studentName?.trim() || fb.caption?.trim()
+                                      ? 4
+                                      : 0,
+                                  lineHeight: 1.3,
+                                }}
+                              >
+                                {fb.campaignId.title}
+                              </div>
+                            )}
+
+                            {fb.studentName?.trim() && (
+                              <div
+                                style={{
+                                  fontSize: isMobile ? 13.5 : 14,
+                                  fontWeight: 800,
+                                  color: "var(--red-main)",
+                                  lineHeight: 1.35,
+                                }}
+                              >
+                                {fb.studentName}
+                              </div>
+                            )}
+
+                            {fb.caption?.trim() && (
+                              <div
+                                style={{
+                                  fontSize: isMobile ? 12 : 13,
+                                  color: "var(--red-soft)",
+                                  lineHeight: 1.55,
+                                  marginTop: fb.studentName?.trim() ? 4 : 0,
+                                }}
+                              >
+                                {fb.caption}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </Image.PreviewGroup>
+            </div>
+          )}
+        </main>
+
+        <UserFooter contactLinks={contactLinks} />
+
+        <FloatingContactWidget contactLinks={contactLinks} />
+      </div>
+    </ConfigProvider>
   );
 }
