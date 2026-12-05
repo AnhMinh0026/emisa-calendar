@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const ClassSession = require('../models/ClassSession');
 const CourseCampaign = require('../models/CourseCampaign');
 const AuditLog = require('../models/AuditLog');
+const { hasValidAdminToken } = require('../middleware/authMiddleware');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPER: resolveAdminId
@@ -296,7 +297,24 @@ const normalizeAndValidateScheduleInput = ({
 // Kiểm tra xung đột lịch học theo từng cặp (Ngày + Khung giờ) với các lớp học khác
 // ─────────────────────────────────────────────────────────────────────────────
 const checkScheduleConflict = async (candidatePairs, excludeId = null) => {
+  if (!Array.isArray(candidatePairs) || candidatePairs.length === 0) {
+    return null;
+  }
+
   const query = excludeId ? { _id: { $ne: excludeId } } : {};
+
+  // Thu hẹp phạm vi query theo khoảng ngày học (±1 ngày để an toàn múi giờ) thay vì tải toàn bộ DB
+  const timestamps = candidatePairs
+    .map((p) => (p.dateObj instanceof Date ? p.dateObj.getTime() : NaN))
+    .filter((ts) => !Number.isNaN(ts));
+
+  if (timestamps.length > 0) {
+    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+    const minDate = new Date(Math.min(...timestamps) - ONE_DAY_MS);
+    const maxDate = new Date(Math.max(...timestamps) + ONE_DAY_MS);
+    query.studyDates = { $elemMatch: { $gte: minDate, $lte: maxDate } };
+  }
+
   const allSessions = await ClassSession.find(query)
     .populate('campaignId', 'title')
     .select('classCode timeSlot studyDates scheduleGroups campaignId')
@@ -354,11 +372,13 @@ const checkScheduleConflict = async (candidatePairs, excludeId = null) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const getAllSessions = async (req, res) => {
   try {
-    const { campaignId, isPublic } = req.query;
+    const { campaignId, isPublic, limit: rawLimit } = req.query;
     let filter = {};
 
     if (isPublic === 'true') {
-      const activeCampaigns = await CourseCampaign.find({ isHidden: { $ne: true } }).select('_id');
+      const activeCampaigns = await CourseCampaign.find({ isHidden: { $ne: true } })
+        .select('_id')
+        .lean();
       const activeCampaignIds = activeCampaigns.map((c) => c._id);
 
       if (campaignId) {
@@ -379,10 +399,24 @@ const getAllSessions = async (req, res) => {
       filter = { campaignId };
     }
 
-    const sessions = await ClassSession.find(filter)
+    const parsedLimit = parseInt(rawLimit, 10);
+    const limit = Number.isInteger(parsedLimit) && parsedLimit > 0
+      ? Math.min(parsedLimit, 1000)
+      : 500;
+
+    // Ẩn danh sách học viên (PII + giảm mạnh RAM/payload) đối với request public hoặc chưa xác thực Admin
+    const shouldHideStudents = isPublic === 'true' || !hasValidAdminToken(req);
+
+    const sessionQuery = ClassSession.find(filter)
       .populate('campaignId', 'title months description isHidden isHot thumbnailUrl price totalSessions classSize')
       .sort({ createdAt: -1 })
-      .lean();
+      .limit(limit);
+
+    if (shouldHideStudents) {
+      sessionQuery.select('-students');
+    }
+
+    const sessions = await sessionQuery.lean();
 
     return res.status(200).json({
       success: true,
@@ -476,13 +510,17 @@ const createSession = async (req, res) => {
       .populate('campaignId', 'title months description isHidden isHot thumbnailUrl price totalSessions classSize')
       .lean();
 
-    await AuditLog.create({
-      adminId: resolveAdminId(req.body.adminId),
-      actionType: 'SESSION_CREATE',
-      targetClass: session.classCode,
-      metadata: { sessionId: session._id, campaignId: session.campaignId, maxCapacity: session.maxCapacity },
-      timestamp: new Date(),
-    });
+    try {
+      await AuditLog.create({
+        adminId: resolveAdminId(req.body?.adminId),
+        actionType: 'SESSION_CREATE',
+        targetClass: session.classCode,
+        metadata: { sessionId: session._id, campaignId: session.campaignId, maxCapacity: session.maxCapacity },
+        timestamp: new Date(),
+      });
+    } catch (logErr) {
+      console.warn('[createSession] AuditLog failed (non-critical):', logErr.message);
+    }
 
     return res.status(201).json({
       success: true,
@@ -615,16 +653,20 @@ const updateSession = async (req, res) => {
     const updated = await ClassSession.findByIdAndUpdate(
       sessionId,
       { $set: updateFields },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).populate('campaignId', 'title months description isHidden isHot thumbnailUrl price totalSessions classSize');
 
-    await AuditLog.create({
-      adminId: resolveAdminId(req.body.adminId),
-      actionType: 'SESSION_UPDATE',
-      targetClass: updated.classCode,
-      metadata: { sessionId: updated._id, updatedFields: Object.keys(updateFields) },
-      timestamp: new Date(),
-    });
+    try {
+      await AuditLog.create({
+        adminId: resolveAdminId(req.body?.adminId),
+        actionType: 'SESSION_UPDATE',
+        targetClass: updated.classCode,
+        metadata: { sessionId: updated._id, updatedFields: Object.keys(updateFields) },
+        timestamp: new Date(),
+      });
+    } catch (logErr) {
+      console.warn('[updateSession] AuditLog failed (non-critical):', logErr.message);
+    }
 
     return res.status(200).json({
       success: true,
@@ -709,7 +751,7 @@ const bookSlot = async (req, res) => {
         $inc: { currentBooked: 1 },
         $push: { students: newStudent },
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).populate('campaignId', 'title months description isHidden isHot thumbnailUrl price totalSessions classSize');
 
     if (!updatedSession) {
@@ -726,7 +768,7 @@ const bookSlot = async (req, res) => {
 
     try {
       await AuditLog.create({
-        adminId: resolveAdminId(req.body.adminId),
+        adminId: resolveAdminId(req.body?.adminId),
         actionType: 'SESSION_BOOK',
         targetClass: updatedSession.classCode,
         metadata: {
@@ -766,7 +808,7 @@ const unbookSlot = async (req, res) => {
         $expr: { $gt: ['$currentBooked', 0] },
       },
       { $inc: { currentBooked: -1 } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!updatedSession) {
@@ -781,18 +823,22 @@ const unbookSlot = async (req, res) => {
       updatedSession.status = 'open';
     }
 
-    await AuditLog.create({
-      adminId: resolveAdminId(req.body.adminId),
-      actionType: 'SESSION_UNBOOK',
-      targetClass: updatedSession.classCode,
-      metadata: {
-        sessionId: updatedSession._id,
-        currentBooked: updatedSession.currentBooked,
-        maxCapacity: updatedSession.maxCapacity,
-        newStatus: updatedSession.status,
-      },
-      timestamp: new Date(),
-    });
+    try {
+      await AuditLog.create({
+        adminId: resolveAdminId(req.body?.adminId),
+        actionType: 'SESSION_UNBOOK',
+        targetClass: updatedSession.classCode,
+        metadata: {
+          sessionId: updatedSession._id,
+          currentBooked: updatedSession.currentBooked,
+          maxCapacity: updatedSession.maxCapacity,
+          newStatus: updatedSession.status,
+        },
+        timestamp: new Date(),
+      });
+    } catch (logErr) {
+      console.warn('[unbookSlot] AuditLog failed (non-critical):', logErr.message);
+    }
 
     return res.status(200).json({
       success: true,
@@ -828,7 +874,7 @@ const removeStudent = async (req, res) => {
         $pull: { students: { _id: studentId } },
         $inc: { currentBooked: -1 },
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).populate('campaignId', 'title months description isHidden isHot thumbnailUrl price totalSessions classSize');
 
     if (!updatedSession) {

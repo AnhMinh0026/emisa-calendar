@@ -26,9 +26,16 @@ const handleServerError = (res, fnName, error) => {
  */
 const getAllStudents = async (req, res) => {
   try {
-    const sessions = await ClassSession.find()
+    const parsedLimit = parseInt(req.query.limit, 10);
+    const sessionLimit = Number.isInteger(parsedLimit) && parsedLimit > 0
+      ? Math.min(parsedLimit, 1000)
+      : 500;
+
+    const sessions = await ClassSession.find({ 'students.0': { $exists: true } })
+      .select('classCode campaignId campaignMonth timeSlot students')
       .populate('campaignId', 'title months')
       .sort({ createdAt: -1 })
+      .limit(sessionLimit)
       .lean();
 
     const allStudents = [];
@@ -105,7 +112,7 @@ const createStudent = async (req, res) => {
         $inc: { currentBooked: 1 },
         $push: { students: newStudent },
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).populate('campaignId', 'title months');
 
     if (!updatedSession) {
@@ -207,7 +214,7 @@ const updateStudent = async (req, res) => {
           $inc: { currentBooked: 1 },
           $push: { students: updatedStudent },
         },
-        { new: true }
+        { returnDocument: 'after' }
       );
 
       if (!newSession) {
@@ -274,7 +281,7 @@ const deleteStudent = async (req, res) => {
         $pull: { students: { _id: studentId } },
         $inc: { currentBooked: -1 },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!session) {

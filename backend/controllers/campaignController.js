@@ -3,7 +3,8 @@
 const mongoose = require('mongoose');
 const CourseCampaign = require('../models/CourseCampaign');
 const ClassSession = require('../models/ClassSession');
-const { uploadBufferToCloudinary, deleteFromCloudinary } = require('../config/cloudinary');
+const { uploadFileToCloudinary, deleteFromCloudinary } = require('../config/cloudinary');
+const { cleanupTempFile } = require('../middleware/uploadMiddleware');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPER: handleServerError — Chuẩn hoá lỗi trả về
@@ -136,14 +137,20 @@ const createCampaign = async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const getAllCampaigns = async (req, res) => {
   try {
-    const { isPublic } = req.query;
+    const { isPublic, limit: rawLimit } = req.query;
     const filter = { isArchived: false };
     if (isPublic === 'true') {
       filter.isHidden = { $ne: true };
     }
 
+    const parsedLimit = parseInt(rawLimit, 10);
+    const limit = Number.isInteger(parsedLimit) && parsedLimit > 0
+      ? Math.min(parsedLimit, 500)
+      : 200;
+
     const campaigns = await CourseCampaign.find(filter)
       .sort({ createdAt: -1 })
+      .limit(limit)
       .lean();
 
     return res.status(200).json({
@@ -249,7 +256,9 @@ const updateCampaign = async (req, res) => {
       ((thumbnailPublicId !== undefined && thumbnailPublicId !== current.thumbnailPublicId) ||
         (thumbnailUrl !== undefined && !thumbnailUrl && thumbnailPublicId === undefined))
     ) {
-      deleteFromCloudinary(current.thumbnailPublicId);
+      deleteFromCloudinary(current.thumbnailPublicId).catch((err) => {
+        console.warn('[updateCampaign] deleteFromCloudinary error:', err.message);
+      });
       if (!updateFields.thumbnailUrl && thumbnailPublicId === undefined) {
         updateFields.thumbnailPublicId = '';
       }
@@ -258,7 +267,7 @@ const updateCampaign = async (req, res) => {
     const updated = await CourseCampaign.findByIdAndUpdate(
       id,
       { $set: updateFields },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!updated) {
@@ -307,7 +316,9 @@ const deleteCampaign = async (req, res) => {
     }
 
     if (deleted.thumbnailPublicId) {
-      deleteFromCloudinary(deleted.thumbnailPublicId);
+      deleteFromCloudinary(deleted.thumbnailPublicId).catch((err) => {
+        console.warn('[deleteCampaign] deleteFromCloudinary error:', err.message);
+      });
     }
 
     return res.status(200).json({
@@ -324,15 +335,16 @@ const deleteCampaign = async (req, res) => {
 // Upload hình ảnh thumbnail lên Cloudinary (folder: Calendar/Course)
 // ─────────────────────────────────────────────────────────────────────────────
 const uploadCampaignThumbnail = async (req, res) => {
+  const tempFilePath = req.file?.path;
   try {
-    if (!req.file || !req.file.buffer) {
+    if (!tempFilePath) {
       return res.status(400).json({
         success: false,
         message: 'Vui lòng chọn một file hình ảnh để tải lên.',
       });
     }
 
-    const result = await uploadBufferToCloudinary(req.file.buffer);
+    const result = await uploadFileToCloudinary(tempFilePath);
 
     return res.status(200).json({
       success: true,
@@ -348,6 +360,8 @@ const uploadCampaignThumbnail = async (req, res) => {
       success: false,
       message: error.message || 'Không thể tải ảnh lên Cloudinary. Vui lòng kiểm tra cấu hình.',
     });
+  } finally {
+    await cleanupTempFile(tempFilePath);
   }
 };
 

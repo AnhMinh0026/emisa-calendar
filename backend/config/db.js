@@ -2,32 +2,53 @@
 
 const mongoose = require('mongoose');
 
+let listenersAttached = false;
+
+const attachConnectionListeners = () => {
+  if (listenersAttached) return;
+  listenersAttached = true;
+
+  mongoose.connection.on('error', (err) => {
+    console.error('[MongoDB] Runtime connection error:', err.message);
+  });
+
+  mongoose.connection.on('disconnected', () => {
+    console.warn('[MongoDB] Connection lost. Waiting for driver auto-reconnect...');
+  });
+
+  mongoose.connection.on('reconnected', () => {
+    console.log('[MongoDB] Reconnected successfully.');
+  });
+};
+
 /**
- * Kết nối tới MongoDB Atlas bằng Mongoose.
- *
- * Hàm này được thiết kế để gọi MỘT LẦN DUY NHẤT khi server khởi động.
- * Mongoose sẽ tự duy trì connection pool (mặc định 5 connections) và
- * tự động kết nối lại khi mạng bị gián đoạn.
+ * Kết nối tới MongoDB Atlas bằng Mongoose với pool và timeout tối ưu cho Render Free (512MB RAM).
  *
  * @returns {Promise<void>}
  */
 const connectDB = async () => {
   try {
-    // Đọc MONGO_URI từ biến môi trường (đã được dotenv load trước đó)
     const uri = process.env.MONGO_URI;
 
     if (!uri) {
       throw new Error(
-        'MONGO_URI chưa được cấu hình. Kiểm tra lại file .env của bạn.'
+        'MONGO_URI chưa được cấu hình. Kiểm tra lại file .env hoặc biến môi trường.'
       );
     }
 
-    const conn = await mongoose.connect(uri);
+    attachConnectionListeners();
+
+    const conn = await mongoose.connect(uri, {
+      maxPoolSize: 5,
+      minPoolSize: 0,
+      serverSelectionTimeoutMS: 5000,
+      socketTimeoutMS: 45000,
+      family: 4,
+    });
 
     console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
     console.error(`❌ Lỗi kết nối MongoDB: ${error.message}`);
-    // Thoát process với mã lỗi 1 để Render/PM2 tự restart server
     process.exit(1);
   }
 };

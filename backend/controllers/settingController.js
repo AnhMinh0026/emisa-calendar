@@ -49,7 +49,7 @@ const upsertSetting = async (req, res) => {
     const doc = await SystemSetting.findOneAndUpdate(
       { key },
       { $set: { value } },
-      { upsert: true, new: true, runValidators: true }
+      { upsert: true, returnDocument: 'after', runValidators: true }
     ).lean();
 
     res.json({ success: true, data: doc, message: 'Cấu hình đã được lưu.' });

@@ -37,6 +37,28 @@ const verifyToken = (req, res, next) => {
   }
 };
 
+/**
+ * Kiểm tra không chặn (non-blocking) xem request có đính kèm JWT hợp lệ hay không.
+ * Dùng cho các endpoint Public có trả thêm dữ liệu nội bộ khi Admin gọi.
+ */
+const hasValidAdminToken = (req) => {
+  const authHeader = req.headers.authorization || req.headers.Authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return false;
+  }
+
+  const token = authHeader.split(' ')[1];
+  const jwtSecret = process.env.JWT_SECRET || 'default_jwt_secret_emisa';
+
+  try {
+    jwt.verify(token, jwtSecret);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 module.exports = {
   verifyToken,
+  hasValidAdminToken,
 };

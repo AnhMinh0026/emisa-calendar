@@ -2,7 +2,8 @@
 
 const mongoose = require('mongoose');
 const Feedback = require('../models/Feedback');
-const { uploadBufferToCloudinary, deleteFromCloudinary } = require('../config/cloudinary');
+const { uploadFileToCloudinary, deleteFromCloudinary } = require('../config/cloudinary');
+const { cleanupTempFile } = require('../middleware/uploadMiddleware');
 
 const FEEDBACK_FOLDER = process.env.CLOUDINARY_FEEDBACK_FOLDER || 'Calendar/Feedback';
 
@@ -30,7 +31,7 @@ const handleServerError = (res, fn, error) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const getAllFeedbacks = async (req, res) => {
   try {
-    const { isPublic, campaignId, category } = req.query;
+    const { isPublic, campaignId, category, limit: rawLimit } = req.query;
     const filter = {};
 
     if (isPublic === 'true') {
@@ -45,9 +46,15 @@ const getAllFeedbacks = async (req, res) => {
       filter.category = category.trim();
     }
 
+    const parsedLimit = parseInt(rawLimit, 10);
+    const limit = Number.isInteger(parsedLimit) && parsedLimit > 0
+      ? Math.min(parsedLimit, 1000)
+      : 500;
+
     const feedbacks = await Feedback.find(filter)
       .populate('campaignId', 'title')
       .sort({ createdAt: -1 })
+      .limit(limit)
       .lean();
 
     return res.status(200).json({
@@ -65,15 +72,16 @@ const getAllFeedbacks = async (req, res) => {
 // Upload ảnh feedback lên Cloudinary vào thư mục Calendar/Feedback
 // ─────────────────────────────────────────────────────────────────────────────
 const uploadFeedbackImage = async (req, res) => {
+  const tempFilePath = req.file?.path;
   try {
-    if (!req.file || !req.file.buffer) {
+    if (!tempFilePath) {
       return res.status(400).json({
         success: false,
         message: 'Vui lòng chọn một file hình ảnh để tải lên.',
       });
     }
 
-    const result = await uploadBufferToCloudinary(req.file.buffer, FEEDBACK_FOLDER);
+    const result = await uploadFileToCloudinary(tempFilePath, FEEDBACK_FOLDER);
 
     return res.status(200).json({
       success: true,
@@ -89,6 +97,8 @@ const uploadFeedbackImage = async (req, res) => {
       success: false,
       message: error.message || 'Không thể tải ảnh lên Cloudinary. Vui lòng kiểm tra cấu hình.',
     });
+  } finally {
+    await cleanupTempFile(tempFilePath);
   }
 };
 
@@ -205,13 +215,15 @@ const updateFeedback = async (req, res) => {
       imagePublicId !== undefined &&
       imagePublicId !== current.imagePublicId
     ) {
-      deleteFromCloudinary(current.imagePublicId);
+      deleteFromCloudinary(current.imagePublicId).catch((err) => {
+        console.warn('[updateFeedback] deleteFromCloudinary error:', err.message);
+      });
     }
 
     const updated = await Feedback.findByIdAndUpdate(
       id,
       { $set: updateFields },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     )
       .populate('campaignId', 'title')
       .lean();
@@ -244,7 +256,9 @@ const deleteFeedback = async (req, res) => {
     }
 
     if (deleted.imagePublicId) {
-      deleteFromCloudinary(deleted.imagePublicId);
+      deleteFromCloudinary(deleted.imagePublicId).catch((err) => {
+        console.warn('[deleteFeedback] deleteFromCloudinary error:', err.message);
+      });
     }
 
     return res.status(200).json({
