@@ -9,8 +9,8 @@ import {
   ArrowLeftOutlined,
   ExportOutlined,
 } from "@ant-design/icons";
-import { GlobalWorkerOptions, getDocument } from "pdfjs-dist";
-import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { GlobalWorkerOptions, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import pdfWorkerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import api from "../services/api";
 import PublicNavHeader from "../components/schedule/PublicNavHeader";
 import LiquidSilkHeroBg from "../components/schedule/LiquidSilkHeroBg";
@@ -42,6 +42,46 @@ const USER_ANTD_THEME = {
   },
 };
 
+const isIOSDevice = () => {
+  if (typeof navigator === "undefined") return false;
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+};
+
+const hasPdfSignature = (bytes) => {
+  const scanLimit = Math.min(bytes.length - 5, 1024);
+  for (let i = 0; i <= scanLimit; i++) {
+    if (
+      bytes[i] === 0x25 && // %
+      bytes[i + 1] === 0x50 && // P
+      bytes[i + 2] === 0x44 && // D
+      bytes[i + 3] === 0x46 && // F
+      bytes[i + 4] === 0x2d // -
+    ) {
+      return true;
+    }
+  }
+  return false;
+};
+
+/**
+ * Đảm bảo PDF.js worker hoạt động ổn định trên iOS Safari / WebView
+ * (nạp trực tiếp module worker vào globalThis.pdfjsWorker để tránh lỗi Module Worker trên WebKit).
+ */
+const ensurePdfWorkerReady = async () => {
+  if (!isIOSDevice() || globalThis.pdfjsWorker?.WorkerMessageHandler) {
+    return;
+  }
+  const workerModule = await import(
+    "pdfjs-dist/legacy/build/pdf.worker.min.mjs"
+  );
+  if (workerModule?.WorkerMessageHandler) {
+    globalThis.pdfjsWorker = workerModule;
+  }
+};
+
 /**
  * Render từng trang PDF ra Canvas sắc nét (HiDPI / Retina) để người dùng
  * lướt đọc mượt mà trên cả Desktop lẫn iOS Safari / Android Chrome.
@@ -61,6 +101,7 @@ const PdfPageCanvas = memo(function PdfPageCanvas({
 
     let cancelled = false;
     let renderTask = null;
+    const canvasEl = canvasRef.current;
 
     const renderPage = async () => {
       setRendering(true);
@@ -73,13 +114,15 @@ const PdfPageCanvas = memo(function PdfPageCanvas({
 
         const cssWidth = Math.max(240, targetWidth * zoom);
         const cssScale = cssWidth / baseViewport.width;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2.25);
+        // Giới hạn DPR trên iOS để không vượt trần bộ nhớ Canvas của WebKit
+        const maxDpr = isIOSDevice() ? 1.75 : 2.25;
+        const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
 
         const viewport = page.getViewport({ scale: cssScale * dpr });
         const canvas = canvasRef.current;
         if (!canvas || cancelled) return;
 
-        const context = canvas.getContext("2d", { alpha: false });
+        const context = canvas.getContext("2d");
         if (!context) return;
 
         canvas.width = Math.floor(viewport.width);
@@ -115,6 +158,11 @@ const PdfPageCanvas = memo(function PdfPageCanvas({
         } catch {
           // Bỏ qua lỗi hủy task cũ
         }
+      }
+      // Giải phóng bộ nhớ GPU Canvas trên iOS Safari khi unmount
+      if (canvasEl) {
+        canvasEl.width = 0;
+        canvasEl.height = 0;
       }
     };
   }, [pdfDoc, pageNumber, targetWidth, zoom]);
@@ -154,6 +202,7 @@ export default function CustomerPolicyPage() {
   const [numPages, setNumPages] = useState(0);
   const [pdfLoading, setPdfLoading] = useState(true);
   const [pdfError, setPdfError] = useState(null);
+  const [pdfErrorDetail, setPdfErrorDetail] = useState("");
   const [zoom, setZoom] = useState(1);
 
   const stageRef = useRef(null);
@@ -220,49 +269,100 @@ export default function CustomerPolicyPage() {
     };
   }, []);
 
-  // Tải tài liệu PDF bằng PDF.js từ backend (hoặc fallback file tĩnh)
+  // Tải tài liệu PDF bằng fetch -> ArrayBuffer rồi truyền vào PDF.js Legacy
+  // (tránh triệt để lỗi Range Request / CORS / ES2026 trên iOS Safari & WebView)
   useEffect(() => {
     if (!metaResolved) return undefined;
 
     let cancelled = false;
     let loadingTask = null;
+    const abortController = new AbortController();
 
     const loadPdf = async () => {
       setPdfLoading(true);
       setPdfError(null);
+      setPdfErrorDetail("");
       try {
-        // Nếu đang dùng fallback tĩnh, kiểm tra nhanh xem file có tồn tại (tránh SPA trả index.html)
-        if (!hasRemotePdf) {
-          const headRes = await fetch(activePdfUrl, { method: "HEAD" });
-          const contentType = headRes.headers.get("content-type") || "";
-          if (!headRes.ok || contentType.includes("text/html")) {
-            throw new Error("MISSING_PDF");
-          }
-        }
+        await ensurePdfWorkerReady();
 
-        loadingTask = getDocument({
-          url: activePdfUrl,
-          cMapPacked: true,
+        const response = await fetch(activePdfUrl, {
+          signal: abortController.signal,
+          credentials: "omit",
         });
 
-        const doc = await loadingTask.promise;
-        if (cancelled) {
-          if (loadingTask && !loadingTask.destroyed) {
-            Promise.resolve(loadingTask.destroy()).catch(() => {});
-          }
-          return;
-        }
-        setPdfDoc(doc);
-        setNumPages(doc.numPages);
-      } catch (err) {
-        if (!cancelled) {
-          setPdfDoc(null);
-          setNumPages(0);
-          setPdfError(
-            err?.message === "MISSING_PDF"
-              ? "Chính sách học viên đang được EMISA cập nhật. Vui lòng quay lại sau."
-              : "Không thể tải tài liệu chính sách. Vui lòng thử tải lại trang hoặc mở file trực tiếp.",
+        const contentType = response.headers.get("content-type") || "";
+        if (!response.ok || contentType.includes("text/html")) {
+          throw new Error(
+            response.ok ? "MISSING_PDF" : `HTTP_${response.status}`,
           );
+        }
+
+        const arrayBuffer = await response.arrayBuffer();
+        if (cancelled) return;
+
+        const pdfBytes = new Uint8Array(arrayBuffer);
+        if (!hasPdfSignature(pdfBytes)) {
+          throw new Error("MISSING_PDF");
+        }
+
+        const openDocument = (bytes) =>
+          getDocument({
+            data: bytes,
+            disableRange: true,
+            disableStream: true,
+            isEvalSupported: false,
+            isOffscreenCanvasSupported: false,
+            isImageDecoderSupported: false,
+            useWasm: false,
+            useWorkerFetch: false,
+            cMapPacked: true,
+          });
+
+        try {
+          loadingTask = openDocument(pdfBytes.slice());
+          const doc = await loadingTask.promise;
+          if (cancelled) {
+            if (loadingTask && !loadingTask.destroyed) {
+              Promise.resolve(loadingTask.destroy()).catch(() => {});
+            }
+            return;
+          }
+          setPdfDoc(doc);
+          setNumPages(doc.numPages);
+        } catch (firstErr) {
+          // Fallback tự động: nếu Web Worker bị chặn, nạp worker ngay trên luồng chính rồi thử lại
+          if (cancelled || globalThis.pdfjsWorker?.WorkerMessageHandler) {
+            throw firstErr;
+          }
+          const workerModule = await import(
+            "pdfjs-dist/legacy/build/pdf.worker.min.mjs"
+          );
+          if (workerModule?.WorkerMessageHandler) {
+            globalThis.pdfjsWorker = workerModule;
+          }
+          loadingTask = openDocument(pdfBytes.slice());
+          const doc = await loadingTask.promise;
+          if (cancelled) {
+            if (loadingTask && !loadingTask.destroyed) {
+              Promise.resolve(loadingTask.destroy()).catch(() => {});
+            }
+            return;
+          }
+          setPdfDoc(doc);
+          setNumPages(doc.numPages);
+        }
+      } catch (err) {
+        if (err?.name === "AbortError" || cancelled) return;
+        console.error("[PolicyPDF] Không thể tải PDF:", err);
+        setPdfDoc(null);
+        setNumPages(0);
+        setPdfError(
+          err?.message === "MISSING_PDF"
+            ? "Chính sách học viên đang được EMISA cập nhật. Vui lòng quay lại sau."
+            : "Không thể tải tài liệu chính sách. Vui lòng thử tải lại trang hoặc mở file trực tiếp.",
+        );
+        if (err?.message && err.message !== "MISSING_PDF") {
+          setPdfErrorDetail(String(err.message).slice(0, 140));
         }
       } finally {
         if (!cancelled) {
@@ -275,7 +375,8 @@ export default function CustomerPolicyPage() {
 
     return () => {
       cancelled = true;
-      // pdfjs-dist v5: chỉ gọi destroy() trên loadingTask (PDFDocumentProxy không có .destroy())
+      abortController.abort();
+      // pdfjs-dist: chỉ gọi destroy() trên loadingTask (PDFDocumentProxy không có .destroy())
       if (loadingTask && !loadingTask.destroyed) {
         try {
           Promise.resolve(loadingTask.destroy()).catch(() => {});
@@ -284,7 +385,7 @@ export default function CustomerPolicyPage() {
         }
       }
     };
-  }, [metaResolved, hasRemotePdf, activePdfUrl]);
+  }, [metaResolved, activePdfUrl]);
 
   const handleZoomIn = useCallback(() => {
     setZoom((z) => Math.min(1.5, Number((z + 0.15).toFixed(2))));
@@ -473,12 +574,25 @@ export default function CustomerPolicyPage() {
                     fontSize: 13.5,
                     display: "block",
                     maxWidth: 460,
-                    margin: "0 auto 18px",
+                    margin: "0 auto 14px",
                     lineHeight: 1.6,
                   }}
                 >
                   {pdfError}
                 </Text>
+                {pdfErrorDetail && (
+                  <Text
+                    style={{
+                      color: "rgba(255, 255, 255, 0.45)",
+                      fontSize: 11.5,
+                      display: "block",
+                      marginBottom: 16,
+                      fontFamily: "monospace",
+                    }}
+                  >
+                    Chi tiết: {pdfErrorDetail}
+                  </Text>
+                )}
                 <a
                   href={activePdfUrl}
                   target="_blank"
