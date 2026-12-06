@@ -11,6 +11,7 @@ import CustomerSchedulePage from './pages/CustomerSchedulePage';
 const MainLayout = lazy(() => import('./layouts/MainLayout'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const CustomerFeedbackPage = lazy(() => import('./pages/CustomerFeedbackPage'));
+const CustomerPolicyPage = lazy(() => import('./pages/CustomerPolicyPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const CampaignPage = lazy(() => import('./pages/CampaignPage'));
 const SessionPage = lazy(() => import('./pages/SessionPage'));
@@ -41,6 +42,8 @@ export default function App() {
             <Route path="/schedule" element={<CustomerSchedulePage />} />
             <Route path="/feedback" element={<CustomerFeedbackPage />} />
             <Route path="/feedbacks" element={<CustomerFeedbackPage />} />
+            <Route path="/policy" element={<CustomerPolicyPage />} />
+            <Route path="/chinh-sach" element={<CustomerPolicyPage />} />
             <Route path="/login" element={<LoginPage />} />
 
             {/* ── 2. Admin Routes (Prefix /admin): Bảo vệ bởi ProtectedRoute ── */}

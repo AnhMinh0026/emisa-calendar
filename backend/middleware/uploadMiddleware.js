@@ -6,7 +6,8 @@ const path = require('path');
 const crypto = require('crypto');
 const multer = require('multer');
 
-const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024; // 8MB
+const MAX_IMAGE_FILE_SIZE_BYTES = 8 * 1024 * 1024; // 8MB
+const MAX_PDF_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
 
 /**
  * Lưu file tạm ra đĩa (os.tmpdir()) thay vì RAM (memoryStorage)
@@ -32,15 +33,36 @@ const imageFileFilter = (_req, file, cb) => {
   }
 };
 
+const pdfFileFilter = (_req, file, cb) => {
+  const isPdfMime = file.mimetype === 'application/pdf';
+  const isPdfExt = path.extname(file.originalname || '').toLowerCase() === '.pdf';
+  if (isPdfMime || isPdfExt) {
+    cb(null, true);
+  } else {
+    cb(new Error('Chỉ chấp nhận định dạng file PDF (.pdf).'), false);
+  }
+};
+
 const upload = multer({
   storage: diskStorage,
   limits: {
-    fileSize: MAX_FILE_SIZE_BYTES,
+    fileSize: MAX_IMAGE_FILE_SIZE_BYTES,
     files: 1,
     fields: 10,
     parts: 15,
   },
   fileFilter: imageFileFilter,
+});
+
+const uploadPdf = multer({
+  storage: diskStorage,
+  limits: {
+    fileSize: MAX_PDF_FILE_SIZE_BYTES,
+    files: 1,
+    fields: 10,
+    parts: 15,
+  },
+  fileFilter: pdfFileFilter,
 });
 
 /**
@@ -64,6 +86,26 @@ const createImageUploadMiddleware = (fieldName) => (req, res, next) => {
 };
 
 /**
+ * Tạo middleware xử lý upload 1 file PDF (lưu tạm os.tmpdir(), tối đa 10MB).
+ * @param {string} fieldName Tên field form-data (mặc định: 'file')
+ */
+const createPdfUploadMiddleware = (fieldName = 'file') => (req, res, next) => {
+  uploadPdf.single(fieldName)(req, res, (err) => {
+    if (err) {
+      if (req.file?.path) {
+        cleanupTempFile(req.file.path);
+      }
+      const msg =
+        err.code === 'LIMIT_FILE_SIZE'
+          ? 'Kích thước file PDF tối đa là 10MB. Vui lòng nén file nhẹ hơn.'
+          : err.message || 'Lỗi khi tải file PDF.';
+      return res.status(400).json({ success: false, message: msg });
+    }
+    next();
+  });
+};
+
+/**
  * Xóa file tạm trên đĩa sau khi upload (hoặc khi có lỗi). Không throw nếu file đã biến mất.
  * @param {string | undefined} filePath
  */
@@ -80,5 +122,6 @@ const cleanupTempFile = async (filePath) => {
 
 module.exports = {
   createImageUploadMiddleware,
+  createPdfUploadMiddleware,
   cleanupTempFile,
 };

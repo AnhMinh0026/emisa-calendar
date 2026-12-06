@@ -1,5 +1,5 @@
-import { useEffect, useState, useMemo } from 'react';
-import { Form, Input, Button, Typography, Card, Flex, App, Row, Col, Grid } from 'antd';
+import { useEffect, useState, useMemo, useRef } from 'react';
+import { Form, Input, Button, Typography, Card, Flex, App, Row, Col, Grid, Popconfirm, Spin } from 'antd';
 import {
   FacebookFilled,
   MessageOutlined,
@@ -11,13 +11,26 @@ import {
   ExportOutlined,
   EyeOutlined,
   CheckCircleFilled,
+  FilePdfOutlined,
+  CloudUploadOutlined,
+  DeleteOutlined,
 } from '@ant-design/icons';
+import dayjs from 'dayjs';
 import api from '../services/api';
 
 const { Title, Text } = Typography;
 
 const SETTING_KEY = 'contact_links';
 const SETTING_URL = `/settings/${SETTING_KEY}`;
+const POLICY_SETTING_URL = '/settings/policy_pdf';
+const MAX_PDF_SIZE_BYTES = 10 * 1024 * 1024;
+
+function formatFileSize(bytes = 0) {
+  const n = Number(bytes) || 0;
+  if (n <= 0) return '';
+  if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
+  return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+}
 
 /**
  * Trích xuất URL src hợp lệ từ thẻ <iframe ...> của Google Maps hoặc tạo URL embed từ địa chỉ text
@@ -55,6 +68,12 @@ export default function SettingsPage() {
   });
   const [loading, setLoading] = useState(() => !api.getCached(SETTING_URL));
   const [saving, setSaving] = useState(false);
+  const [policyPdf, setPolicyPdf] = useState(
+    () => api.getCached(POLICY_SETTING_URL)?.data?.value ?? null,
+  );
+  const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [deletingPdf, setDeletingPdf] = useState(false);
+  const pdfInputRef = useRef(null);
   const { message } = App.useApp();
 
   // Theo dõi giá trị form thời gian thực để cập nhật cột Xem trước bên phải
@@ -86,9 +105,11 @@ export default function SettingsPage() {
     let ignore = false;
     const hasCached = !!api.getCached(SETTING_URL);
 
-    api
-      .fetchCached(SETTING_URL)
-      .then((res) => {
+    Promise.all([
+      api.fetchCached(SETTING_URL),
+      api.fetchCached(POLICY_SETTING_URL).catch(() => ({ data: { value: null } })),
+    ])
+      .then(([res, policyRes]) => {
         if (ignore) return;
         const value = res?.data?.value ?? {};
         form.setFieldsValue({
@@ -98,6 +119,7 @@ export default function SettingsPage() {
           mapUrl: value.mapUrl ?? '',
           mapEmbed: value.mapEmbed ?? '',
         });
+        setPolicyPdf(policyRes?.data?.value ?? null);
       })
       .catch(() => {
         if (!ignore && !hasCached) {
@@ -112,6 +134,64 @@ export default function SettingsPage() {
       ignore = true;
     };
   }, [form, message]);
+
+  const handlePolicyPdfChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (pdfInputRef.current) {
+      pdfInputRef.current.value = '';
+    }
+    if (!file) return;
+
+    const isPdf =
+      file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      message.warning('Vui lòng chọn đúng định dạng file PDF (.pdf).');
+      return;
+    }
+
+    if (file.size > MAX_PDF_SIZE_BYTES) {
+      message.warning('Dung lượng file PDF tối đa là 10MB.');
+      return;
+    }
+
+    setUploadingPdf(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await api.post('/settings/policy-pdf', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 60000,
+      });
+
+      const savedValue = res.data?.data?.value ?? null;
+      setPolicyPdf(savedValue);
+      api.invalidateCache(['/settings']);
+      message.success('Đã tải lên file PDF Chính sách thành công!');
+    } catch (err) {
+      message.error(
+        err.response?.data?.message || err.message || 'Không thể tải file PDF lên.',
+      );
+    } finally {
+      setUploadingPdf(false);
+    }
+  };
+
+  const handleDeletePolicyPdf = async () => {
+    setDeletingPdf(true);
+    try {
+      await api.delete('/settings/policy-pdf');
+      setPolicyPdf(null);
+      api.invalidateCache(['/settings']);
+      message.success('Đã gỡ file PDF Chính sách.');
+    } catch (err) {
+      message.error(
+        err.response?.data?.message || err.message || 'Không thể gỡ file PDF.',
+      );
+    } finally {
+      setDeletingPdf(false);
+    }
+  };
 
   const handleSave = async () => {
     let values;
@@ -372,6 +452,204 @@ export default function SettingsPage() {
                     }}
                   />
                 </Form.Item>
+              </Card>
+
+              {/* Card 3: Tài liệu Chính sách học viên (PDF) */}
+              <Card
+                title={
+                  <Flex align="center" justify="space-between" gap={8}>
+                    <Flex align="center" gap={8}>
+                      <FilePdfOutlined style={{ color: '#DC2626' }} />
+                      <span style={{ fontWeight: 600, color: '#0F172A' }}>
+                        Tài liệu Chính sách học viên (PDF)
+                      </span>
+                    </Flex>
+                    <span
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        color: policyPdf?.pdfUrl ? '#15803D' : '#64748B',
+                        background: policyPdf?.pdfUrl ? '#ECFDF3' : '#F1F5F9',
+                        padding: '2px 9px',
+                        borderRadius: 999,
+                      }}
+                    >
+                      {policyPdf?.pdfUrl ? 'Đang hiển thị' : 'Chưa tải lên'}
+                    </span>
+                  </Flex>
+                }
+                style={{
+                  borderRadius: 14,
+                  border: '1px solid #E8EEF5',
+                  boxShadow: '0 1px 3px rgba(15, 23, 42, 0.02)',
+                }}
+              >
+                <input
+                  ref={pdfInputRef}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  onChange={handlePolicyPdfChange}
+                  style={{ display: 'none' }}
+                  id="input-policy-pdf-file"
+                />
+
+                <Text
+                  style={{
+                    fontSize: 12.5,
+                    color: '#64748B',
+                    display: 'block',
+                    marginBottom: 14,
+                    lineHeight: 1.55,
+                  }}
+                >
+                  File PDF này sẽ được hiển thị trực tiếp ở trang <Text code>/policy</Text>{' '}
+                  (mục <strong style={{ color: '#0F172A' }}>Chính sách</strong> trên Header) để học viên
+                  lướt đọc mượt mà trên cả máy tính và điện thoại. Tự động lưu ngay khi tải lên.
+                </Text>
+
+                {policyPdf?.pdfUrl ? (
+                  <div
+                    style={{
+                      background: '#F8FAFC',
+                      border: '1px solid #E2E8F0',
+                      borderRadius: 12,
+                      padding: '14px 16px',
+                    }}
+                  >
+                    <Flex
+                      align={isMobile ? 'flex-start' : 'center'}
+                      justify="space-between"
+                      vertical={isMobile}
+                      gap={14}
+                    >
+                      <Flex align="center" gap={12} style={{ minWidth: 0, flex: 1 }}>
+                        <div
+                          style={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 11,
+                            background: '#FEF2F2',
+                            border: '1px solid #FECACA',
+                            color: '#DC2626',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: 20,
+                            flexShrink: 0,
+                          }}
+                        >
+                          <FilePdfOutlined />
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <div
+                            style={{
+                              fontWeight: 600,
+                              fontSize: 14,
+                              color: '#0F172A',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                            title={policyPdf.fileName}
+                          >
+                            {policyPdf.fileName || 'Chinh-sach-EMISA.pdf'}
+                          </div>
+                          <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                            {[
+                              formatFileSize(policyPdf.fileSize),
+                              policyPdf.updatedAt
+                                ? `Cập nhật ${dayjs(policyPdf.updatedAt).format('DD/MM/YYYY HH:mm')}`
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </div>
+                        </div>
+                      </Flex>
+
+                      <Flex gap={8} wrap="wrap">
+                        <Button
+                          size="small"
+                          icon={<ExportOutlined />}
+                          href="/policy"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ borderRadius: 8, height: 32 }}
+                        >
+                          Xem trang
+                        </Button>
+                        <Button
+                          size="small"
+                          type="primary"
+                          icon={<CloudUploadOutlined />}
+                          loading={uploadingPdf}
+                          disabled={deletingPdf}
+                          onClick={() => pdfInputRef.current?.click()}
+                          style={{ borderRadius: 8, height: 32 }}
+                        >
+                          Thay file PDF
+                        </Button>
+                        <Popconfirm
+                          title="Gỡ file PDF chính sách?"
+                          description="File hiện tại sẽ bị xóa khỏi Cloudinary."
+                          okText="Gỡ file"
+                          cancelText="Hủy"
+                          okButtonProps={{ danger: true }}
+                          onConfirm={handleDeletePolicyPdf}
+                        >
+                          <Button
+                            size="small"
+                            danger
+                            icon={<DeleteOutlined />}
+                            loading={deletingPdf}
+                            disabled={uploadingPdf}
+                            style={{ borderRadius: 8, height: 32 }}
+                          >
+                            Gỡ
+                          </Button>
+                        </Popconfirm>
+                      </Flex>
+                    </Flex>
+                  </div>
+                ) : (
+                  <div
+                    onClick={() => !uploadingPdf && pdfInputRef.current?.click()}
+                    style={{
+                      border: '1.5px dashed #CBD5E1',
+                      borderRadius: 12,
+                      background: '#F8FAFC',
+                      padding: '26px 18px',
+                      textAlign: 'center',
+                      cursor: uploadingPdf ? 'wait' : 'pointer',
+                      transition: 'border-color 0.2s ease',
+                    }}
+                  >
+                    <Spin spinning={uploadingPdf} description="Đang tải file PDF lên Cloudinary...">
+                      <div
+                        style={{
+                          width: 46,
+                          height: 46,
+                          borderRadius: 12,
+                          background: '#FEF2F2',
+                          color: '#DC2626',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: 22,
+                          marginBottom: 10,
+                        }}
+                      >
+                        <FilePdfOutlined />
+                      </div>
+                      <div style={{ fontWeight: 600, fontSize: 13.5, color: '#0F172A' }}>
+                        Bấm để chọn file PDF Chính sách học viên
+                      </div>
+                      <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
+                        Hỗ trợ định dạng .pdf (tối đa 10MB)
+                      </div>
+                    </Spin>
+                  </div>
+                )}
               </Card>
             </div>
           </Col>

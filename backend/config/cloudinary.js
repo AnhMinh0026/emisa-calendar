@@ -97,23 +97,70 @@ const uploadBufferToCloudinary = (
 };
 
 /**
- * Xóa hình ảnh trên Cloudinary theo public_id (không làm gián đoạn luồng chính nếu lỗi)
- * @param {string} publicId
+ * Upload file PDF từ đường dẫn tạm trên đĩa lên Cloudinary dạng raw (tránh giữ file trong RAM).
+ * @param {string} filePath Đường dẫn file PDF tạm từ multer diskStorage
+ * @param {string} folder Thư mục đích trên Cloudinary (mặc định: 'Calendar/Policy')
+ * @returns {Promise<{ secure_url: string, public_id: string, bytes: number }>}
  */
-const deleteFromCloudinary = async (publicId) => {
+const uploadPdfToCloudinary = async (
+  filePath,
+  folder = process.env.CLOUDINARY_POLICY_FOLDER || 'Calendar/Policy'
+) => {
+  ensureCloudinaryConfigured();
+  assertCloudinaryCredentials();
+
+  return cloudinary.uploader.upload(filePath, {
+    folder,
+    resource_type: 'raw',
+    public_id: `policy-${Date.now()}.pdf`,
+    overwrite: false,
+    timeout: 60000,
+  });
+};
+
+/**
+ * Tạo URL tải có chữ ký (signed API download URL) cho file raw trên Cloudinary.
+ * Dùng làm fallback tự động nếu tài khoản Cloudinary Free chặn tải PDF trực tiếp.
+ * @param {string} publicId
+ * @returns {string | null}
+ */
+const getSignedRawDownloadUrl = (publicId) => {
+  if (!publicId) return null;
+  ensureCloudinaryConfigured();
+  if (!process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+    return null;
+  }
+  return cloudinary.utils.private_download_url(publicId, '', {
+    resource_type: 'raw',
+    type: 'upload',
+    expires_at: Math.floor(Date.now() / 1000) + 120,
+  });
+};
+
+/**
+ * Xóa tài nguyên trên Cloudinary theo public_id (không làm gián đoạn luồng chính nếu lỗi)
+ * @param {string} publicId
+ * @param {'image' | 'raw' | 'video'} resourceType
+ */
+const deleteFromCloudinary = async (publicId, resourceType = 'image') => {
   if (!publicId) return;
   try {
     ensureCloudinaryConfigured();
     if (!process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) return;
-    await cloudinary.uploader.destroy(publicId, { timeout: 15000 });
+    await cloudinary.uploader.destroy(publicId, {
+      resource_type: resourceType,
+      timeout: 15000,
+    });
   } catch (err) {
-    console.warn(`[Cloudinary] Không thể xóa ảnh cũ (${publicId}):`, err.message);
+    console.warn(`[Cloudinary] Không thể xóa tệp cũ (${publicId}):`, err.message);
   }
 };
 
 module.exports = {
   cloudinary,
   uploadFileToCloudinary,
+  uploadPdfToCloudinary,
   uploadBufferToCloudinary,
+  getSignedRawDownloadUrl,
   deleteFromCloudinary,
 };
