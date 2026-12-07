@@ -23,6 +23,36 @@ import {
 const { Text } = Typography;
 
 /**
+ * Biểu tượng Zalo nét mảnh đơn sắc đồng bộ bảng màu #111217 & #DFE5EB
+ */
+function ZaloMonoIcon({ size = 17 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      style={{ display: "block", flexShrink: 0 }}
+    >
+      <path
+        d="M12 2.75C6.75 2.75 2.5 6.53 2.5 11.2C2.5 13.79 3.82 16.11 5.91 17.66C5.67 19.01 4.96 20.38 4.46 21.05C4.29 21.28 4.48 21.6 4.76 21.55C6.56 21.23 8.15 20.43 9.21 19.6C10.1 19.83 11.03 19.95 12 19.95C17.25 19.95 21.5 16.17 21.5 11.5C21.5 6.83 17.25 2.75 12 2.75Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8.5 8.8H14.9L8.7 14.9H15.3"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/**
  * Modal hiển thị chi tiết ca học & hỗ trợ sao chép thông tin nhanh gửi qua Facebook / Zalo
  * Đồng bộ trực quan với CustomerSessionCard (phân cấp màu rõ ràng, dễ nhìn)
  */
@@ -121,8 +151,8 @@ const ContactModal = memo(function ContactModal({
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: "#1D1D1F",
-          colorTextBase: "#1D1D1F",
+          colorPrimary: "#111217",
+          colorTextBase: "#111217",
           colorBgElevated: "#FFFFFF",
           fontFamily: '"Be Vietnam Pro", "Inter", sans-serif',
         },
@@ -135,7 +165,7 @@ const ContactModal = memo(function ContactModal({
         width={isMobile ? "calc(100vw - 24px)" : 580}
         destroyOnHidden
         centered
-        className="user-theme-modal is-light-modal"
+        className="user-theme-modal"
         style={
           isMobile
             ? { maxWidth: "calc(100vw - 24px)", margin: "0 auto" }
@@ -143,7 +173,7 @@ const ContactModal = memo(function ContactModal({
         }
         styles={{
           mask: {
-            backgroundColor: "rgba(54, 3, 7, 0.72)",
+            backgroundColor: "rgba(17, 18, 23, 0.56)",
             backdropFilter: "blur(6px)",
           },
           content: {
@@ -162,7 +192,7 @@ const ContactModal = memo(function ContactModal({
               strong
               style={{
                 fontSize: isMobile ? 17.5 : 22,
-                color: "#1D1D1F",
+                color: "#111217",
                 letterSpacing: "-0.02em",
                 display: "block",
                 lineHeight: 1.25,
@@ -174,7 +204,7 @@ const ContactModal = memo(function ContactModal({
             <Text
               style={{
                 fontSize: isMobile ? 12.5 : 14,
-                color: "#8E8E93",
+                color: "rgba(17, 18, 23, 0.55)",
                 fontWeight: 400,
                 display: "block",
                 marginTop: 4,
@@ -189,14 +219,14 @@ const ContactModal = memo(function ContactModal({
           <>
             <div
               style={{
-                background: "#FAFAFC",
-                border: "1px solid #E5E5EA",
+                background: "#F4F6F8",
+                border: "1px solid rgba(17, 18, 23, 0.08)",
                 borderRadius: 16,
                 padding: isMobile ? "12px" : "20px",
                 marginBottom: isMobile ? 12 : 16,
               }}
             >
-              {/* Hàng 1: Mã lớp + Tên khóa học & Pill chỗ trống xanh lá */}
+              {/* Hàng 1: Mã lớp + Tên khóa học & Pill chỗ trống đơn sắc */}
               <Flex
                 justify="space-between"
                 align="center"
@@ -204,14 +234,14 @@ const ContactModal = memo(function ContactModal({
                 style={{
                   paddingBottom: isMobile ? 12 : 14,
                   marginBottom: isMobile ? 12 : 14,
-                  borderBottom: "1px solid #EFEFF4",
+                  borderBottom: "1px solid rgba(17, 18, 23, 0.08)",
                 }}
               >
                 <Flex align="center" gap={10} style={{ minWidth: 0, flex: 1 }}>
                   <span
                     style={{
-                      backgroundColor: "#1D1D1F",
-                      color: "#FFFFFF",
+                      backgroundColor: "#111217",
+                      color: "#DFE5EB",
                       fontWeight: 700,
                       fontSize: isMobile ? 12 : 13,
                       padding: isMobile ? "3px 9px" : "4px 11px",
@@ -227,7 +257,7 @@ const ContactModal = memo(function ContactModal({
                     strong
                     style={{
                       fontSize: isMobile ? 14 : 16.5,
-                      color: "#1D1D1F",
+                      color: "#111217",
                       letterSpacing: "-0.015em",
                       whiteSpace: "nowrap",
                       overflow: "hidden",
@@ -246,8 +276,9 @@ const ContactModal = memo(function ContactModal({
                       gap: 6,
                       fontSize: isMobile ? 11.5 : 12.5,
                       fontWeight: 600,
-                      color: "#15803D",
-                      background: "#ECFDF3",
+                      color: "#111217",
+                      background: "#FFFFFF",
+                      border: "1px solid rgba(17, 18, 23, 0.12)",
                       padding: isMobile ? "3px 10px" : "4px 12px",
                       borderRadius: 999,
                       whiteSpace: "nowrap",
@@ -259,7 +290,7 @@ const ContactModal = memo(function ContactModal({
                         width: 6,
                         height: 6,
                         borderRadius: "50%",
-                        background: "#22C55E",
+                        background: "#111217",
                         display: "inline-block",
                       }}
                     />
@@ -282,7 +313,7 @@ const ContactModal = memo(function ContactModal({
                       key={i}
                       style={{
                         background: "#FFFFFF",
-                        border: "1px solid #ECECEE",
+                        border: "1px solid rgba(17, 18, 23, 0.08)",
                         borderRadius: 12,
                         padding: isMobile ? "8px 8px" : "12px 14px",
                         display: "flex",
@@ -295,7 +326,7 @@ const ContactModal = memo(function ContactModal({
                         <span
                           style={{
                             fontSize: isMobile ? 11.5 : 12.5,
-                            color: "#8E8E93",
+                            color: "rgba(17, 18, 23, 0.55)",
                             fontWeight: 600,
                             whiteSpace: "nowrap",
                           }}
@@ -306,7 +337,7 @@ const ContactModal = memo(function ContactModal({
                           style={{
                             fontSize: isMobile ? 13.5 : 15.5,
                             fontWeight: 700,
-                            color: "#1D1D1F",
+                            color: "#111217",
                             letterSpacing: "-0.02em",
                             whiteSpace: "nowrap",
                           }}
@@ -319,9 +350,9 @@ const ContactModal = memo(function ContactModal({
                         style={{
                           fontSize: isMobile ? 11.5 : 13.5,
                           fontWeight: 600,
-                          color: "#3A3A3C",
-                          background: "#FAFAFC",
-                          border: "1px solid #E5E5EA",
+                          color: "rgba(17, 18, 23, 0.8)",
+                          background: "#F4F6F8",
+                          border: "1px solid rgba(17, 18, 23, 0.08)",
                           borderRadius: 8,
                           padding: isMobile ? "3px 5px" : "5px 10px",
                           textAlign: "center",
@@ -339,7 +370,7 @@ const ContactModal = memo(function ContactModal({
                         <ClockCircleOutlined
                           style={{
                             fontSize: isMobile ? 10.5 : 12.5,
-                            color: "#8E8E93",
+                            color: "rgba(17, 18, 23, 0.45)",
                             flexShrink: 0,
                           }}
                         />
@@ -364,17 +395,14 @@ const ContactModal = memo(function ContactModal({
               block
               onClick={() => copyToClipboard(true)}
               icon={copied ? <CheckOutlined /> : <CopyOutlined />}
+              className={`user-modal-outline-btn ${copied ? "is-copied" : ""}`}
               style={{
                 height: isMobile ? 40 : 44,
                 borderRadius: 10,
                 marginBottom: isMobile ? 16 : 18,
                 fontWeight: 600,
                 fontSize: isMobile ? 13.5 : 14.5,
-                background: copied ? "#ECFDF3" : "#FFFFFF",
-                color: copied ? "#15803D" : "#1D1D1F",
-                borderColor: copied ? "#BBF7D0" : "#E5E5EA",
-                boxShadow: "0 1px 3px rgba(0, 0, 0, 0.04)",
-                transition: "all 0.2s ease",
+                boxShadow: "none",
               }}
             >
               {copied
@@ -388,7 +416,7 @@ const ContactModal = memo(function ContactModal({
         <Text
           style={{
             display: "block",
-            color: "#8E8E93",
+            color: "rgba(17, 18, 23, 0.58)",
             fontSize: isMobile ? 13 : 14,
             lineHeight: 1.5,
             marginBottom: isMobile ? 12 : 14,
@@ -396,11 +424,11 @@ const ContactModal = memo(function ContactModal({
           }}
         >
           Nhấn vào kênh liên hệ bên dưới và{" "}
-          <strong style={{ color: "#1D1D1F" }}>dán thông tin</strong> để chốt
+          <strong style={{ color: "#111217" }}>dán thông tin</strong> để chốt
           lịch học.
         </Text>
 
-        {/* Nút liên hệ Facebook & Zalo */}
+        {/* Nút liên hệ Facebook & Zalo đơn sắc #111217 */}
         <Flex gap={isMobile ? 10 : 12}>
           <Button
             type="primary"
@@ -412,16 +440,13 @@ const ContactModal = memo(function ContactModal({
             onClick={() => {
               if (!copied) copyToClipboard(false);
             }}
-            className="btn-center-content"
+            className="btn-center-content user-modal-primary-btn"
             style={{
               flex: 1,
               height: isMobile ? 42 : 46,
               borderRadius: 10,
-              background: hasFB ? "#1877F2" : undefined,
-              borderColor: hasFB ? "#1877F2" : undefined,
               fontWeight: 600,
               fontSize: isMobile ? 14 : 15,
-              boxShadow: "none",
             }}
           >
             Facebook
@@ -429,20 +454,7 @@ const ContactModal = memo(function ContactModal({
 
           <Button
             type="primary"
-            icon={
-              <img
-                src="/icons8-zalo-48.png"
-                alt="Zalo"
-                style={{
-                  width: isMobile ? 18 : 20,
-                  height: isMobile ? 18 : 20,
-                  objectFit: "contain",
-                  display: "block",
-                  opacity: hasZalo ? 1 : 0.45,
-                  filter: hasZalo ? "none" : "grayscale(100%)",
-                }}
-              />
-            }
+            icon={<ZaloMonoIcon size={isMobile ? 17 : 18} />}
             href={hasZalo ? contactLinks.zalo : undefined}
             target="_blank"
             rel="noopener noreferrer"
@@ -450,16 +462,13 @@ const ContactModal = memo(function ContactModal({
             onClick={() => {
               if (!copied) copyToClipboard(false);
             }}
-            className="btn-center-content"
+            className="btn-center-content user-modal-primary-btn"
             style={{
               flex: 1,
               height: isMobile ? 42 : 46,
               borderRadius: 10,
-              background: hasZalo ? "#0068FF" : undefined,
-              borderColor: hasZalo ? "#0068FF" : undefined,
               fontWeight: 600,
               fontSize: isMobile ? 14 : 15,
-              boxShadow: "none",
             }}
           >
             Zalo
@@ -473,7 +482,7 @@ const ContactModal = memo(function ContactModal({
               textAlign: "center",
               marginTop: 12,
               fontSize: 12,
-              color: "#8E8E93",
+              color: "rgba(17, 18, 23, 0.52)",
             }}
           >
             Liên kết liên hệ chưa được cấu hình. Vui lòng quay lại sau.

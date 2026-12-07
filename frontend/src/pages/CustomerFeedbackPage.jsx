@@ -3,7 +3,7 @@ import { Typography, Flex, Spin, Image, Grid, ConfigProvider } from "antd";
 import { PictureOutlined } from "@ant-design/icons";
 import api from "../services/api";
 import PublicNavHeader from "../components/schedule/PublicNavHeader";
-import LiquidSilkHeroBg from "../components/schedule/LiquidSilkHeroBg";
+import EditorialSubpageBg from "../components/schedule/EditorialSubpageBg";
 import KineticMarquee from "../components/schedule/KineticMarquee";
 import FloatingContactWidget from "../components/schedule/FloatingContactWidget";
 import UserFooter from "../components/schedule/UserFooter";
@@ -13,8 +13,8 @@ const { Text } = Typography;
 
 const USER_ANTD_THEME = {
   token: {
-    colorPrimary: "#59070D",
-    colorTextBase: "#59070D",
+    colorPrimary: "#111217",
+    colorTextBase: "#111217",
     colorBgContainer: "#FFFFFF",
     borderRadius: 12,
     fontFamily: '"Be Vietnam Pro", "Inter", -apple-system, BlinkMacSystemFont, sans-serif',
@@ -130,12 +130,12 @@ export default function CustomerFeedbackPage() {
       <div className="user-theme">
         <PublicNavHeader activeTab="feedback" />
 
-        {/* Matching Duotone Luxury Hero + 3D Liquid Silk Ribbon */}
+        {/* Matching Editorial Monochrome Subpage Hero */}
         <section
-          className="user-hero"
+          className="user-subhero"
           style={{
-            marginTop: isMobile ? -58 : -66,
-            paddingTop: isMobile ? 96 : 114,
+            marginTop: "calc(var(--user-nav-h, 74px) * -1)",
+            paddingTop: isMobile ? 100 : 122,
             paddingBottom: isMobile ? 44 : 60,
             paddingLeft: isMobile ? 18 : 24,
             paddingRight: isMobile ? 18 : 24,
@@ -145,12 +145,9 @@ export default function CustomerFeedbackPage() {
             justifyContent: "center",
           }}
         >
-          <LiquidSilkHeroBg />
+          <EditorialSubpageBg />
 
           <div className="user-hero-content">
-            <span className="user-hero-eyebrow user-reveal user-reveal-delay-1">
-              EMISA MAKEUP ACADEMY
-            </span>
 
             <h1
               className="user-hero-title user-reveal user-reveal-delay-2"
@@ -181,10 +178,11 @@ export default function CustomerFeedbackPage() {
 
         {/* Masonry Gallery Section on Seamless Wine Red (#59070D) */}
         <main
+          className="user-main-canvas is-subpage"
           style={{
             position: "relative",
             zIndex: 3,
-            maxWidth: 1240,
+            maxWidth: "var(--user-container, 1240px)",
             margin: "0 auto",
             padding: isMobile ? "28px 16px 32px" : "44px 24px 40px",
             minHeight: "48vh",
@@ -248,9 +246,9 @@ export default function CustomerFeedbackPage() {
                   width: 56,
                   height: 56,
                   borderRadius: "50%",
-                  background: "rgba(255, 255, 255, 0.1)",
-                  border: "1px solid var(--cream-line)",
-                  color: "var(--cream-main)",
+                  background: "var(--white-pure)",
+                  border: "1px solid var(--ink-line)",
+                  color: "var(--ink-main)",
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -262,7 +260,7 @@ export default function CustomerFeedbackPage() {
               </div>
               <Text
                 style={{
-                  color: "var(--cream-soft)",
+                  color: "var(--ink-soft)",
                   fontSize: 15,
                   display: "block",
                   fontFamily: "var(--font-body)",
@@ -291,7 +289,7 @@ export default function CustomerFeedbackPage() {
                         <div
                           style={{
                             width: "100%",
-                            background: "rgba(89, 7, 13, 0.08)",
+                            background: "#F4F6F8",
                           }}
                         >
                           <Image
@@ -327,7 +325,7 @@ export default function CustomerFeedbackPage() {
                                   fontWeight: 700,
                                   letterSpacing: "0.06em",
                                   textTransform: "uppercase",
-                                  color: "var(--red-soft)",
+                                  color: "var(--ink-muted)",
                                   marginBottom: 4,
                                   lineHeight: 1.3,
                                 }}
@@ -341,7 +339,7 @@ export default function CustomerFeedbackPage() {
                                 style={{
                                   fontSize: isMobile ? 13.5 : 14,
                                   fontWeight: 800,
-                                  color: "var(--red-main)",
+                                  color: "var(--ink-main)",
                                   lineHeight: 1.35,
                                 }}
                               >
@@ -353,7 +351,7 @@ export default function CustomerFeedbackPage() {
                               <div
                                 style={{
                                   fontSize: isMobile ? 12 : 13,
-                                  color: "var(--red-soft)",
+                                  color: "var(--ink-soft)",
                                   lineHeight: 1.55,
                                   marginTop: fb.studentName?.trim() ? 4 : 0,
                                 }}

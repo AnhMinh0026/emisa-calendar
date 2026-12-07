@@ -163,14 +163,14 @@ const CourseCard = memo(function CourseCard({
                 className="user-course-thumb-box"
                 style={{
                   background: hasThumbnail
-                    ? "rgba(89, 7, 13, 0.06)"
-                    : "linear-gradient(135deg, var(--red-dark) 0%, var(--red-main) 65%, var(--red-glow) 100%)",
+                    ? "#F4F6F8"
+                    : "linear-gradient(135deg, #111217 0%, #262833 100%)",
                 }}
               >
-                {/* Badge HOT thanh lịch đặt gọn trong góc ảnh */}
+                {/* Badge HOT monochrome đặt gọn trong góc ảnh */}
                 {campaign.isHot && (
                   <span className="user-hot-pill" aria-label="Khóa học nổi bật">
-                    <FireFilled style={{ fontSize: 10.5 }} />
+                    <FireFilled style={{ fontSize: 10 }} />
                     <span>HOT</span>
                   </span>
                 )}
@@ -193,7 +193,7 @@ const CourseCard = memo(function CourseCard({
                       justifyContent: "center",
                       padding: 20,
                       textAlign: "center",
-                      color: "var(--cream-main)",
+                      color: "var(--ice-main)",
                     }}
                   >
                     <div
@@ -201,13 +201,13 @@ const CourseCard = memo(function CourseCard({
                         width: 46,
                         height: 46,
                         borderRadius: 14,
-                        background: "rgba(255, 255, 255, 0.14)",
-                        border: "1px solid var(--cream-line)",
+                        background: "rgba(223, 229, 235, 0.12)",
+                        border: "1px solid rgba(223, 229, 235, 0.25)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
                         fontSize: 20,
-                        color: "var(--cream-main)",
+                        color: "var(--ice-main)",
                         marginBottom: 10,
                       }}
                     >
@@ -215,11 +215,11 @@ const CourseCard = memo(function CourseCard({
                     </div>
                     <span
                       style={{
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontWeight: 700,
-                        letterSpacing: "0.2em",
+                        letterSpacing: "0.22em",
                         textTransform: "uppercase",
-                        color: "var(--cream-soft)",
+                        color: "rgba(223, 229, 235, 0.8)",
                       }}
                     >
                       EMISA COURSE
@@ -229,8 +229,9 @@ const CourseCard = memo(function CourseCard({
               </div>
             </div>
 
-            {/* Nội dung chi tiết khóa học (phân cấp sắc độ tự nhiên, dịu mắt) */}
+            {/* Nội dung chi tiết khóa học */}
             <div
+              className="user-course-card-body"
               style={{
                 padding: isMobile ? "15px 16px 18px" : "18px 20px 20px",
                 display: "flex",
@@ -243,11 +244,12 @@ const CourseCard = memo(function CourseCard({
                 {/* Tiêu đề khóa học */}
                 <Title
                   level={4}
+                  className="user-course-card-title"
                   style={{
                     margin: 0,
                     fontSize: isMobile ? 16.5 : 17.5,
                     fontWeight: 800,
-                    color: "#3F050A",
+                    color: "#111217",
                     letterSpacing: "-0.02em",
                     lineHeight: 1.35,
                     fontFamily: "var(--font-body)",
@@ -266,7 +268,7 @@ const CourseCard = memo(function CourseCard({
                       rowGap: 10,
                       marginTop: isMobile ? 12 : 14,
                       paddingBottom: isMobile ? 12 : 14,
-                      borderBottom: "1px solid rgba(89, 7, 13, 0.1)",
+                      borderBottom: "1px solid rgba(17, 18, 23, 0.08)",
                     }}
                   >
                     {specs.map((spec, idx) => (
@@ -285,7 +287,7 @@ const CourseCard = memo(function CourseCard({
                             style={{
                               width: 1,
                               height: 24,
-                              background: "rgba(89, 7, 13, 0.11)",
+                              background: "rgba(17, 18, 23, 0.1)",
                               margin: isMobile ? "0 11px" : "0 14px",
                               flexShrink: 0,
                             }}
@@ -296,7 +298,7 @@ const CourseCard = memo(function CourseCard({
                             style={{
                               fontSize: 11,
                               fontWeight: 500,
-                              color: "rgba(63, 20, 24, 0.56)",
+                              color: "rgba(17, 18, 23, 0.55)",
                               lineHeight: 1.25,
                               marginBottom: 3,
                             }}
@@ -313,9 +315,7 @@ const CourseCard = memo(function CourseCard({
                                   ? 13
                                   : 13.5,
                               fontWeight: spec.highlight ? 800 : 700,
-                              color: spec.highlight
-                                ? "var(--red-main)"
-                                : "#3B1014",
+                              color: "#111217",
                               letterSpacing: spec.highlight
                                 ? "-0.02em"
                                 : "-0.01em",
@@ -342,7 +342,7 @@ const CourseCard = memo(function CourseCard({
                       WebkitLineClamp: 3,
                       WebkitBoxOrient: "vertical",
                       overflow: "hidden",
-                      color: "rgba(59, 16, 20, 0.72)",
+                      color: "rgba(17, 18, 23, 0.75)",
                       fontSize: isMobile ? 12.5 : 13,
                       lineHeight: 1.62,
                       marginTop: isMobile ? 12 : 14,
@@ -354,12 +354,12 @@ const CourseCard = memo(function CourseCard({
                 )}
               </div>
 
-              {/* Footer: Lịch khai giảng & Nút Xem lịch (Magnetic Pill CTA) */}
+              {/* Footer: Lịch khai giảng & Nút Xem lịch (Pill CTA) */}
               <div
                 style={{
                   marginTop: isMobile ? 16 : 18,
                   paddingTop: isMobile ? 12 : 14,
-                  borderTop: "1px solid rgba(89, 7, 13, 0.1)",
+                  borderTop: "1px solid rgba(17, 18, 23, 0.08)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
@@ -374,7 +374,7 @@ const CourseCard = memo(function CourseCard({
                     style={{
                       fontSize: 11,
                       fontWeight: 500,
-                      color: "rgba(63, 20, 24, 0.56)",
+                      color: "rgba(17, 18, 23, 0.55)",
                       lineHeight: 1.2,
                       marginBottom: 3,
                     }}
@@ -386,7 +386,7 @@ const CourseCard = memo(function CourseCard({
                     <div
                       style={{
                         fontSize: isMobile ? 12.5 : 13,
-                        color: "rgba(63, 20, 24, 0.62)",
+                        color: "rgba(17, 18, 23, 0.62)",
                         fontWeight: 500,
                         lineHeight: 1.3,
                       }}
@@ -406,7 +406,7 @@ const CourseCard = memo(function CourseCard({
                         textOverflow: "ellipsis",
                       }}
                     >
-                      <span style={{ color: "#3B1014", fontWeight: 700 }}>
+                      <span style={{ color: "#111217", fontWeight: 700 }}>
                         Tháng{" "}
                         {monthInfo.sameYear
                           ? `${monthInfo.first.mm} – ${monthInfo.last.mm}`
@@ -415,7 +415,7 @@ const CourseCard = memo(function CourseCard({
                       {monthInfo.sameYear && monthInfo.year && (
                         <span
                           style={{
-                            color: "rgba(63, 20, 24, 0.56)",
+                            color: "rgba(17, 18, 23, 0.55)",
                             fontWeight: 500,
                             fontSize: 12,
                           }}
@@ -438,7 +438,7 @@ const CourseCard = memo(function CourseCard({
                     >
                       <span
                         style={{
-                          color: "#3B1014",
+                          color: "#111217",
                           fontWeight: 700,
                           overflow: "hidden",
                           textOverflow: "ellipsis",
@@ -451,7 +451,7 @@ const CourseCard = memo(function CourseCard({
                             {idx < monthInfo.visibleItems.length - 1 && (
                               <span
                                 style={{
-                                  color: "rgba(63, 20, 24, 0.42)",
+                                  color: "rgba(17, 18, 23, 0.36)",
                                   fontWeight: 400,
                                   margin: "0 4px",
                                 }}
@@ -464,7 +464,7 @@ const CourseCard = memo(function CourseCard({
                         {monthInfo.sameYear && monthInfo.year && (
                           <span
                             style={{
-                              color: "rgba(63, 20, 24, 0.56)",
+                              color: "rgba(17, 18, 23, 0.55)",
                               fontWeight: 500,
                               marginLeft: 3,
                               fontSize: 12,
@@ -478,8 +478,8 @@ const CourseCard = memo(function CourseCard({
                         style={{
                           fontSize: 10.5,
                           fontWeight: 700,
-                          color: "var(--red-main)",
-                          background: "rgba(89, 7, 13, 0.08)",
+                          color: "#111217",
+                          background: "#DFE5EB",
                           padding: "1px 7px",
                           borderRadius: 999,
                           flexShrink: 0,
@@ -498,7 +498,7 @@ const CourseCard = memo(function CourseCard({
                         textOverflow: "ellipsis",
                       }}
                     >
-                      <span style={{ color: "#3B1014", fontWeight: 700 }}>
+                      <span style={{ color: "#111217", fontWeight: 700 }}>
                         Tháng{" "}
                         {monthInfo.items.map((item, idx) => (
                           <span key={item.raw}>
@@ -509,7 +509,7 @@ const CourseCard = memo(function CourseCard({
                             {idx < monthInfo.items.length - 1 && (
                               <span
                                 style={{
-                                  color: "rgba(63, 20, 24, 0.42)",
+                                  color: "rgba(17, 18, 23, 0.36)",
                                   fontWeight: 400,
                                   margin: "0 4px",
                                 }}
@@ -523,7 +523,7 @@ const CourseCard = memo(function CourseCard({
                       {monthInfo.sameYear && monthInfo.year && (
                         <span
                           style={{
-                            color: "rgba(63, 20, 24, 0.56)",
+                            color: "rgba(17, 18, 23, 0.55)",
                             fontWeight: 500,
                             marginLeft: 3,
                             fontSize: 12,
@@ -536,15 +536,15 @@ const CourseCard = memo(function CourseCard({
                   )}
                 </div>
 
-                {/* Nút Xem lịch đồng bộ chiều cao & bo góc 10px + Magnetic Hover + Mũi tên trượt phải */}
+                {/* Nút Xem lịch dạng pill nền #111217, chữ #DFE5EB */}
                 <MagneticButton
                   className="user-cta-btn"
                   onClick={() => onSelect(campaign._id)}
-                  strength={0.26}
-                  maxOffset={6}
+                  strength={0.22}
+                  maxOffset={5}
                   style={{
                     flexShrink: 0,
-                    padding: isMobile ? "0 13px" : "0 15px",
+                    padding: isMobile ? "0 14px" : "0 16px",
                     fontSize: isMobile ? 12.5 : 13,
                   }}
                 >
@@ -589,9 +589,9 @@ const CourseCardGrid = memo(function CourseCardGrid({
             width: 56,
             height: 56,
             borderRadius: "50%",
-            background: "rgba(255, 255, 255, 0.1)",
-            border: "1px solid var(--cream-line)",
-            color: "var(--cream-main)",
+            background: "var(--white-pure)",
+            border: "1px solid var(--ink-line)",
+            color: "var(--ink-main)",
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
@@ -603,7 +603,7 @@ const CourseCardGrid = memo(function CourseCardGrid({
         </div>
         <Text
           style={{
-            color: "var(--cream-soft)",
+            color: "var(--ink-soft)",
             fontSize: 15,
             display: "block",
             fontFamily: "var(--font-body)",
@@ -631,9 +631,9 @@ const CourseCardGrid = memo(function CourseCardGrid({
             width: 54,
             height: 54,
             borderRadius: "50%",
-            background: "rgba(255, 255, 255, 0.1)",
-            border: "1px solid var(--cream-line)",
-            color: "var(--cream-main)",
+            background: "var(--white-pure)",
+            border: "1px solid var(--ink-line)",
+            color: "var(--ink-main)",
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
@@ -645,7 +645,7 @@ const CourseCardGrid = memo(function CourseCardGrid({
         </div>
         <Text
           style={{
-            color: "var(--cream-main)",
+            color: "var(--ink-main)",
             fontSize: 16,
             fontWeight: 700,
             display: "block",
@@ -656,7 +656,7 @@ const CourseCardGrid = memo(function CourseCardGrid({
         </Text>
         <Text
           style={{
-            color: "var(--cream-soft)",
+            color: "var(--ink-muted)",
             fontSize: 13.5,
             display: "block",
             marginTop: 6,

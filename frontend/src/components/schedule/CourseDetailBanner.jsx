@@ -31,8 +31,8 @@ const CourseDetailBanner = memo(function CourseDetailBanner({
     <section
       className="user-course-banner"
       style={{
-        marginTop: isMobile ? -58 : -66,
-        paddingTop: isMobile ? 74 : 90,
+        marginTop: "calc(var(--user-nav-h, 74px) * -1)",
+        paddingTop: isMobile ? 80 : 98,
         paddingBottom: isMobile ? 34 : 46,
       }}
     >
@@ -56,7 +56,7 @@ const CourseDetailBanner = memo(function CourseDetailBanner({
       <div
         className="user-course-banner-inner"
         style={{
-          maxWidth: 1240,
+          maxWidth: "var(--user-container, 1240px)",
           margin: "0 auto",
           padding: isMobile ? "0 16px" : "0 24px",
         }}
@@ -104,11 +104,11 @@ const CourseDetailBanner = memo(function CourseDetailBanner({
                   gap: 4,
                   padding: "3px 8px",
                   borderRadius: 6,
-                  background: "var(--cream-main)",
-                  color: "var(--red-main)",
-                  fontSize: 10.5,
+                  background: "#FFFFFF",
+                  color: "#111217",
+                  fontSize: 10,
                   fontWeight: 800,
-                  letterSpacing: "0.1em",
+                  letterSpacing: "0.12em",
                   textTransform: "uppercase",
                 }}
               >
@@ -123,7 +123,7 @@ const CourseDetailBanner = memo(function CourseDetailBanner({
                 fontWeight: 600,
                 letterSpacing: "0.24em",
                 textTransform: "uppercase",
-                color: "var(--cream-soft)",
+                color: "rgba(223, 229, 235, 0.8)",
               }}
             >
               LỊCH KHAI GIẢNG • EMISA
@@ -135,7 +135,7 @@ const CourseDetailBanner = memo(function CourseDetailBanner({
             style={{
               fontSize: isMobile
                 ? "clamp(28px, 8.2vw, 40px)"
-                : "clamp(38px, 4.6vw, 58px)",
+                : "clamp(38px, 4.6vw, 56px)",
             }}
           >
             {campaign.title}
@@ -149,8 +149,8 @@ const CourseDetailBanner = memo(function CourseDetailBanner({
                 maxWidth: 660,
                 margin: isMobile ? "10px auto 0" : "12px auto 0",
                 fontSize: isMobile ? 13 : 14.5,
-                lineHeight: 1.55,
-                color: "rgba(255, 255, 255, 0.82)",
+                lineHeight: 1.58,
+                color: "rgba(223, 229, 235, 0.86)",
                 display: "-webkit-box",
                 WebkitLineClamp: 2,
                 WebkitBoxOrient: "vertical",

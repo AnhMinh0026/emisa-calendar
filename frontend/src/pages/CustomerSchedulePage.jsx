@@ -6,13 +6,13 @@ import {
   useCallback,
   useRef,
 } from "react";
-import { Row, Col, Typography, Flex, Spin, Grid, Input, ConfigProvider } from "antd";
-import { SearchOutlined, CalendarOutlined } from "@ant-design/icons";
+import { Row, Col, Typography, Flex, Spin, Grid, ConfigProvider, Input } from "antd";
+import { CalendarOutlined, SearchOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import api from "../services/api";
 import { groupPublicSessions, parseMonthKey } from "../utils/formatters";
 import PublicNavHeader from "../components/schedule/PublicNavHeader";
-import LiquidSilkHeroBg from "../components/schedule/LiquidSilkHeroBg";
+import EditorialHeroBanner from "../components/schedule/EditorialHeroBanner";
 import KineticMarquee from "../components/schedule/KineticMarquee";
 import CourseDetailBanner from "../components/schedule/CourseDetailBanner";
 import ScheduleMonthBar from "../components/schedule/ScheduleMonthBar";
@@ -28,8 +28,8 @@ const { Text } = Typography;
 
 const USER_ANTD_THEME = {
   token: {
-    colorPrimary: "#59070D",
-    colorTextBase: "#59070D",
+    colorPrimary: "#111217",
+    colorTextBase: "#111217",
     colorBgContainer: "#FFFFFF",
     borderRadius: 12,
     fontFamily: '"Be Vietnam Pro", "Inter", -apple-system, BlinkMacSystemFont, sans-serif',
@@ -295,90 +295,39 @@ export default function CustomerSchedulePage() {
     setFilterDate(null);
   }, []);
 
+  const handleScrollToCourses = useCallback(() => {
+    const target = document.getElementById("course-grid-section");
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, []);
+
   const showHomeHero = !activeCampaign;
 
   return (
     <ConfigProvider theme={USER_ANTD_THEME}>
       <div className="user-theme">
-        {/* Sticky Minimalist Transparent -> Blurred Wine Navbar */}
+        {/* Sticky Minimalist Editorial Navbar */}
         <PublicNavHeader
           activeTab="schedule"
           onResetSchedule={handleResetHome}
+          isDarkHero={!showHomeHero}
         />
 
-        {/* Hero Section + 3D Liquid Silk Ribbon + Pill Search (Trang danh sách khóa học) */}
+        {/* Editorial Monochrome Hero Banner + Charcoal Marquee */}
         {showHomeHero && (
           <>
-            <section
-              className="user-hero"
-              style={{
-                marginTop: isMobile ? -58 : -66,
-                paddingTop: isMobile ? 96 : 118,
-                paddingBottom: isMobile ? 54 : 74,
-                paddingLeft: isMobile ? 18 : 24,
-                paddingRight: isMobile ? 18 : 24,
-                minHeight: isMobile ? 330 : 410,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {/* 3D Liquid Silk Ribbons with Mouse Parallax */}
-              <LiquidSilkHeroBg />
+            <EditorialHeroBanner
+              courseSearch={courseSearch}
+              onSearchChange={setCourseSearch}
+              onScrollToCourses={handleScrollToCourses}
+            />
 
-              {/* Centered Editorial Typography & Pill Search */}
-              <div className="user-hero-content">
-                <span className="user-hero-eyebrow user-reveal user-reveal-delay-1">
-                  EMISA MAKEUP ACADEMY
-                </span>
-
-                <h1
-                  className="user-hero-title user-reveal user-reveal-delay-2"
-                  style={{
-                    marginBottom: 50,
-                    fontSize: isMobile
-                      ? "clamp(48px, 14vw, 64px)"
-                      : "clamp(64px, 7.2vw, 94px)",
-                  }}
-                >
-                  LỊCH HỌC
-                </h1>
-
-                {/* Pill Search Input */}
-                <div
-                  className="user-reveal user-reveal-delay-3"
-                  style={{
-                    maxWidth: isMobile ? 340 : 400,
-                    margin: isMobile ? "24px auto 0" : "28px auto 0",
-                  }}
-                >
-                  <Input
-                    id="input-search-home-course"
-                    allowClear
-                    value={courseSearch}
-                    onChange={(e) => setCourseSearch(e.target.value)}
-                    placeholder="Tìm kiếm tên khóa học"
-                    prefix={
-                      <SearchOutlined
-                        style={{
-                          color: "var(--red-main)",
-                          fontSize: 15,
-                          marginRight: 6,
-                        }}
-                      />
-                    }
-                    className="user-hero-search"
-                  />
-                </div>
-              </div>
-            </section>
-
-            {/* Full-Width Cream Kinetic Infinite Marquee */}
             <KineticMarquee />
           </>
         )}
 
-        {/* Full-Bleed Blurred Course Banner + Full-Width Sticky Month Bar */}
+        {/* Course Detail Banner + Sticky Month Bar */}
         {!showHomeHero && (
           <>
             <CourseDetailBanner
@@ -394,23 +343,56 @@ export default function CustomerSchedulePage() {
           </>
         )}
 
-        {/* Main Content Canvas on Seamless Wine Red (#790B13) */}
+        {/* Main Content Canvas on Soft Ice Grey (#EEF2F6) */}
         <main
+          id="course-grid-section"
+          className={`user-main-canvas ${showHomeHero ? "is-home" : "is-detail"}`}
           style={{
             position: "relative",
             zIndex: 3,
-            maxWidth: 1240,
+            maxWidth: "var(--user-container, 1240px)",
             margin: "0 auto",
+            scrollMarginTop: "calc(var(--user-nav-h, 74px) + 6px)",
             padding: showHomeHero
               ? isMobile
-                ? "34px 16px 28px"
-                : "52px 24px 36px"
+                ? "18px 16px 36px"
+                : "56px 24px 48px"
               : isMobile
-                ? "0 16px 32px"
-                : "0 24px 40px",
+                ? "0 16px 36px"
+                : "0 24px 48px",
             minHeight: showHomeHero ? "46vh" : "70vh",
           }}
         >
+          {showHomeHero && isMobile && (
+            <div className="user-mobile-courses-bar">
+              <div className="user-mobile-courses-head">
+                <h2 className="user-mobile-courses-title">Khóa học hiện có</h2>
+                {!loading && campaignList.length > 0 && (
+                  <span className="user-mobile-courses-count">
+                    {campaignList.length} khóa học
+                  </span>
+                )}
+              </div>
+              <Input
+                id="input-search-home-course-mobile"
+                allowClear
+                value={courseSearch}
+                onChange={(e) => setCourseSearch(e.target.value)}
+                placeholder="Tìm kiếm tên khóa học"
+                prefix={
+                  <SearchOutlined
+                    style={{
+                      color: "rgba(17, 18, 23, 0.54)",
+                      fontSize: 14,
+                      marginRight: 6,
+                    }}
+                  />
+                }
+                className="user-hero-search"
+              />
+            </div>
+          )}
+
           <ScheduleFilterBar
             activeCampaign={activeCampaign}
             activeMonth={activeMonth}
@@ -435,7 +417,7 @@ export default function CustomerSchedulePage() {
               {switchingCourse && (
                 <Text
                   style={{
-                    color: "var(--cream-soft)",
+                    color: "var(--ink-muted)",
                     fontSize: 13.5,
                     fontWeight: 500,
                     fontFamily: "var(--font-body)",
@@ -462,9 +444,9 @@ export default function CustomerSchedulePage() {
                   width: 56,
                   height: 56,
                   borderRadius: "50%",
-                  background: "rgba(255, 255, 255, 0.1)",
-                  border: "1px solid var(--cream-line)",
-                  color: "var(--cream-main)",
+                  background: "var(--white-pure)",
+                  border: "1px solid var(--ink-line)",
+                  color: "var(--ink-main)",
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -476,7 +458,7 @@ export default function CustomerSchedulePage() {
               </div>
               <Text
                 style={{
-                  color: "var(--cream-soft)",
+                  color: "var(--ink-soft)",
                   fontSize: 15,
                   display: "block",
                   fontFamily: "var(--font-body)",

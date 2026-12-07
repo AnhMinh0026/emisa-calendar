@@ -13,8 +13,7 @@ import { GlobalWorkerOptions, getDocument } from "pdfjs-dist/legacy/build/pdf.mj
 import pdfWorkerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import api from "../services/api";
 import PublicNavHeader from "../components/schedule/PublicNavHeader";
-import LiquidSilkHeroBg from "../components/schedule/LiquidSilkHeroBg";
-import KineticMarquee from "../components/schedule/KineticMarquee";
+import EditorialSubpageBg from "../components/schedule/EditorialSubpageBg";
 import FloatingContactWidget from "../components/schedule/FloatingContactWidget";
 import UserFooter from "../components/schedule/UserFooter";
 import "../styles/userTheme.css";
@@ -33,8 +32,8 @@ const API_BASE_URL = (
 
 const USER_ANTD_THEME = {
   token: {
-    colorPrimary: "#59070D",
-    colorTextBase: "#59070D",
+    colorPrimary: "#111217",
+    colorTextBase: "#111217",
     colorBgContainer: "#FFFFFF",
     borderRadius: 12,
     fontFamily:
@@ -110,29 +109,71 @@ const PdfPageCanvas = memo(function PdfPageCanvas({
         if (cancelled) return;
 
         const baseViewport = page.getViewport({ scale: 1 });
-        setAspectRatio(baseViewport.height / baseViewport.width);
+        const pageRatio = baseViewport.height / baseViewport.width;
+        setAspectRatio(pageRatio);
 
-        const cssWidth = Math.max(240, targetWidth * zoom);
-        const cssScale = cssWidth / baseViewport.width;
-        // Giới hạn DPR trên iOS để không vượt trần bộ nhớ Canvas của WebKit
-        const maxDpr = isIOSDevice() ? 1.75 : 2.25;
-        const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+        const isIOS = isIOSDevice();
+        const rawDpr = window.devicePixelRatio || 1;
+        const displayWidth = Math.max(240, Math.round(targetWidth * zoom));
+        const displayHeight = Math.round(displayWidth * pageRatio);
 
-        const viewport = page.getViewport({ scale: cssScale * dpr });
+        // Đảm bảo độ nét chuẩn Retina 3x (iPhone 14 Pro) & AMOLED 1.5K/2K (OnePlus Ace 5):
+        // Giữ tối thiểu native DPR và bề rộng render >= 1440px trên mobile (1600px trên PC)
+        // để chữ nhỏ và thao tác phóng to vẫn sắc nét như trên máy tính.
+        const minRenderWidth = displayWidth < 600 ? 1440 : 1600;
+        const desiredScale = Math.min(
+          Math.max(rawDpr, minRenderWidth / displayWidth),
+          4,
+        );
+
+        // Giới hạn theo tổng số pixel thực tế của Canvas (thay vì bóp cứng DPR thấp)
+        // để vừa siêu sắc nét vừa an toàn tuyệt đối với giới hạn GPU WebKit trên iOS.
+        const totalPages = Math.max(1, pdfDoc.numPages || 1);
+        const maxCanvasDim = 4096;
+        const maxCanvasPixels = isIOS
+          ? Math.max(3_200_000, Math.min(8_500_000, Math.floor(24_000_000 / totalPages)))
+          : 12_000_000;
+        const maxScaleByDim = Math.min(
+          maxCanvasDim / displayWidth,
+          maxCanvasDim / displayHeight,
+        );
+        const maxScaleByArea = Math.sqrt(
+          maxCanvasPixels / (displayWidth * displayHeight),
+        );
+        const outputScale = Math.max(
+          1,
+          Math.min(desiredScale, maxScaleByDim, maxScaleByArea),
+        );
+
         const canvas = canvasRef.current;
         if (!canvas || cancelled) return;
 
-        const context = canvas.getContext("2d");
+        const context = canvas.getContext("2d", { alpha: false });
         if (!context) return;
 
-        canvas.width = Math.floor(viewport.width);
-        canvas.height = Math.floor(viewport.height);
-        canvas.style.width = `${Math.floor(cssWidth)}px`;
-        canvas.style.height = `${Math.floor(cssWidth * (baseViewport.height / baseViewport.width))}px`;
+        const renderWidth = Math.round(displayWidth * outputScale);
+        const renderHeight = Math.round(displayHeight * outputScale);
+
+        canvas.width = renderWidth;
+        canvas.height = renderHeight;
+        canvas.style.width = `${displayWidth}px`;
+        canvas.style.height = `${displayHeight}px`;
+
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = "high";
+
+        const cssViewport = page.getViewport({
+          scale: displayWidth / baseViewport.width,
+        });
+        const scaleX = renderWidth / cssViewport.width;
+        const scaleY = renderHeight / cssViewport.height;
+        const transform =
+          scaleX !== 1 || scaleY !== 1 ? [scaleX, 0, 0, scaleY, 0, 0] : undefined;
 
         renderTask = page.render({
           canvasContext: context,
-          viewport,
+          viewport: cssViewport,
+          transform,
           background: "#FFFFFF",
         });
 
@@ -247,7 +288,7 @@ export default function CustomerPolicyPage() {
       if (el) {
         const w = el.clientWidth;
         if (w > 0) {
-          setStageWidth(Math.min(w, 860));
+          setStageWidth(Math.max(240, Math.min(w - 2, 860)));
           return;
         }
       }
@@ -323,7 +364,7 @@ export default function CustomerPolicyPage() {
           const doc = await loadingTask.promise;
           if (cancelled) {
             if (loadingTask && !loadingTask.destroyed) {
-              Promise.resolve(loadingTask.destroy()).catch(() => {});
+              Promise.resolve(loadingTask.destroy()).catch(() => { });
             }
             return;
           }
@@ -344,7 +385,7 @@ export default function CustomerPolicyPage() {
           const doc = await loadingTask.promise;
           if (cancelled) {
             if (loadingTask && !loadingTask.destroyed) {
-              Promise.resolve(loadingTask.destroy()).catch(() => {});
+              Promise.resolve(loadingTask.destroy()).catch(() => { });
             }
             return;
           }
@@ -379,7 +420,7 @@ export default function CustomerPolicyPage() {
       // pdfjs-dist: chỉ gọi destroy() trên loadingTask (PDFDocumentProxy không có .destroy())
       if (loadingTask && !loadingTask.destroyed) {
         try {
-          Promise.resolve(loadingTask.destroy()).catch(() => {});
+          Promise.resolve(loadingTask.destroy()).catch(() => { });
         } catch {
           // Bỏ qua lỗi dọn dẹp khi rời trang
         }
@@ -399,6 +440,15 @@ export default function CustomerPolicyPage() {
     setZoom(1);
   }, []);
 
+  const handleBackToSchedule = useCallback(() => {
+    try {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    } catch {
+      window.scrollTo(0, 0);
+    }
+    navigate("/");
+  }, [navigate]);
+
   const pageNumbers = Array.from({ length: numPages }, (_, idx) => idx + 1);
 
   return (
@@ -406,12 +456,12 @@ export default function CustomerPolicyPage() {
       <div className="user-theme">
         <PublicNavHeader activeTab="policy" />
 
-        {/* Matching Duotone Luxury Hero + 3D Liquid Silk Ribbon */}
+        {/* Matching Editorial Monochrome Subpage Hero */}
         <section
-          className="user-hero"
+          className="user-subhero"
           style={{
-            marginTop: isMobile ? -58 : -66,
-            paddingTop: isMobile ? 96 : 114,
+            marginTop: "calc(var(--user-nav-h, 74px) * -1)",
+            paddingTop: isMobile ? 100 : 122,
             paddingBottom: isMobile ? 44 : 60,
             paddingLeft: isMobile ? 18 : 24,
             paddingRight: isMobile ? 18 : 24,
@@ -419,14 +469,12 @@ export default function CustomerPolicyPage() {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            borderBottom: "1px solid rgba(17, 18, 23, 0.08)",
           }}
         >
-          <LiquidSilkHeroBg />
+          <EditorialSubpageBg />
 
           <div className="user-hero-content">
-            <span className="user-hero-eyebrow user-reveal user-reveal-delay-1">
-              EMISA MAKEUP ACADEMY
-            </span>
 
             <h1
               className="user-hero-title user-reveal user-reveal-delay-2"
@@ -452,9 +500,6 @@ export default function CustomerPolicyPage() {
           </div>
         </section>
 
-        {/* Full-Width Kinetic Marquee */}
-        <KineticMarquee />
-
         {/* Khu vực trình đọc PDF đặt chính giữa trang */}
         <main
           style={{
@@ -466,79 +511,91 @@ export default function CustomerPolicyPage() {
             minHeight: "52vh",
           }}
         >
-          {/* Thanh công cụ gọn nhẹ dạng Apple Glass phía trên tài liệu */}
-          <div className="user-pdf-toolbar user-reveal">
-            <div className="user-pdf-toolbar-info">
-              <span className="user-pdf-toolbar-icon" aria-hidden="true">
-                <FilePdfOutlined />
-              </span>
-              <div>
-                <div className="user-pdf-toolbar-title">
-                  Chính sách học viên EMISA
-                </div>
-                <div className="user-pdf-toolbar-sub">
-                  {pdfLoading
-                    ? "Đang tải tài liệu..."
-                    : numPages > 0
-                      ? `${numPages} trang · Lướt xuống để đọc toàn bộ`
-                      : "Tài liệu PDF chính thức"}
+          {/* Hàng công cụ dính phía trên tài liệu: Nút Quay lại bên trái kế thanh tool PDF */}
+          <div className="user-pdf-toolbar-row user-reveal">
+            <button
+              type="button"
+              id="btn-policy-top-back"
+              className="user-pdf-side-back-btn"
+              onClick={handleBackToSchedule}
+            >
+              <ArrowLeftOutlined className="user-pdf-side-back-icon" />
+              <span>Quay lại</span>
+            </button>
+
+            <div className="user-pdf-toolbar">
+              <div className="user-pdf-toolbar-info">
+                <span className="user-pdf-toolbar-icon" aria-hidden="true">
+                  <FilePdfOutlined />
+                </span>
+                <div>
+                  <div className="user-pdf-toolbar-title">
+                    Chính sách học viên EMISA
+                  </div>
+                  <div className="user-pdf-toolbar-sub">
+                    {pdfLoading
+                      ? "Đang tải tài liệu..."
+                      : numPages > 0
+                        ? `${numPages} trang · Lướt xuống để đọc toàn bộ`
+                        : "Tài liệu PDF chính thức"}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="user-pdf-toolbar-controls">
-              {numPages > 0 && (
-                <div className="user-pdf-zoom-group" aria-label="Thu phóng tài liệu">
-                  <button
-                    type="button"
-                    className="user-pdf-tool-btn"
-                    onClick={handleZoomOut}
-                    disabled={zoom <= 0.75}
-                    aria-label="Thu nhỏ"
-                    title="Thu nhỏ"
-                  >
-                    <ZoomOutOutlined />
-                  </button>
-                  <button
-                    type="button"
-                    className="user-pdf-zoom-readout"
-                    onClick={handleZoomReset}
-                    title="Đặt lại 100%"
-                  >
-                    {Math.round(zoom * 100)}%
-                  </button>
-                  <button
-                    type="button"
-                    className="user-pdf-tool-btn"
-                    onClick={handleZoomIn}
-                    disabled={zoom >= 1.5}
-                    aria-label="Phóng to"
-                    title="Phóng to"
-                  >
-                    <ZoomInOutlined />
-                  </button>
-                </div>
-              )}
+              <div className="user-pdf-toolbar-controls">
+                {numPages > 0 && (
+                  <div className="user-pdf-zoom-group" aria-label="Thu phóng tài liệu">
+                    <button
+                      type="button"
+                      className="user-pdf-tool-btn"
+                      onClick={handleZoomOut}
+                      disabled={zoom <= 0.75}
+                      aria-label="Thu nhỏ"
+                      title="Thu nhỏ"
+                    >
+                      <ZoomOutOutlined />
+                    </button>
+                    <button
+                      type="button"
+                      className="user-pdf-zoom-readout"
+                      onClick={handleZoomReset}
+                      title="Đặt lại 100%"
+                    >
+                      {Math.round(zoom * 100)}%
+                    </button>
+                    <button
+                      type="button"
+                      className="user-pdf-tool-btn"
+                      onClick={handleZoomIn}
+                      disabled={zoom >= 1.5}
+                      aria-label="Phóng to"
+                      title="Phóng to"
+                    >
+                      <ZoomInOutlined />
+                    </button>
+                  </div>
+                )}
 
-              <a
-                href={activePdfUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="user-pdf-tool-btn"
-                title="Mở PDF trong tab mới"
-                aria-label="Mở PDF trong tab mới"
-              >
-                <ExportOutlined />
-              </a>
+                <a
+                  href={activePdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="user-pdf-tool-btn"
+                  title="Mở PDF trong tab mới"
+                  aria-label="Mở PDF trong tab mới"
+                >
+                  <ExportOutlined />
+                </a>
 
-              <a
-                href={activeDownloadUrl}
-                download={displayFileName}
-                className="user-pdf-download-btn"
-              >
-                <DownloadOutlined />
-                <span>{isMobile ? "Tải" : "Tải PDF"}</span>
-              </a>
+                <a
+                  href={activeDownloadUrl}
+                  download={displayFileName}
+                  className="user-pdf-download-btn"
+                >
+                  <DownloadOutlined />
+                  <span>{isMobile ? "Tải" : "Tải PDF"}</span>
+                </a>
+              </div>
             </div>
           </div>
 
@@ -548,7 +605,7 @@ export default function CustomerPolicyPage() {
               <div className="user-pdf-state-card">
                 <Flex vertical align="center" gap={14}>
                   <Spin size="large" />
-                  <Text style={{ color: "var(--cream-soft)", fontSize: 14 }}>
+                  <Text style={{ color: "var(--ink-muted)", fontSize: 14 }}>
                     Đang chuẩn bị tài liệu chính sách...
                   </Text>
                 </Flex>
@@ -560,7 +617,7 @@ export default function CustomerPolicyPage() {
                 </div>
                 <div
                   style={{
-                    color: "var(--cream-main)",
+                    color: "var(--ink-main)",
                     fontSize: 16,
                     fontWeight: 700,
                     marginBottom: 8,
@@ -570,7 +627,7 @@ export default function CustomerPolicyPage() {
                 </div>
                 <Text
                   style={{
-                    color: "var(--cream-soft)",
+                    color: "var(--ink-soft)",
                     fontSize: 13.5,
                     display: "block",
                     maxWidth: 460,
@@ -583,7 +640,7 @@ export default function CustomerPolicyPage() {
                 {pdfErrorDetail && (
                   <Text
                     style={{
-                      color: "rgba(255, 255, 255, 0.45)",
+                      color: "var(--ink-muted)",
                       fontSize: 11.5,
                       display: "block",
                       marginBottom: 16,
@@ -628,14 +685,7 @@ export default function CustomerPolicyPage() {
             <button
               type="button"
               className="user-policy-back-btn"
-              onClick={() => {
-                try {
-                  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-                } catch {
-                  window.scrollTo(0, 0);
-                }
-                navigate("/");
-              }}
+              onClick={handleBackToSchedule}
             >
               <span className="user-policy-back-arrow" aria-hidden="true">
                 <ArrowLeftOutlined style={{ fontSize: 13.5 }} />

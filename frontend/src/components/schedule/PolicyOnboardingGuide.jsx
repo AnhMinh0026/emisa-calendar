@@ -259,7 +259,7 @@ const PolicyOnboardingGuide = memo(function PolicyOnboardingGuide({
         <rect
           width={vw}
           height={vh}
-          fill="rgba(24, 2, 4, 0.56)"
+          fill="rgba(17, 18, 23, 0.52)"
           mask={`url(#${maskId})`}
           className="user-policy-guide-backdrop"
         />
@@ -273,7 +273,7 @@ const PolicyOnboardingGuide = memo(function PolicyOnboardingGuide({
           rx={(ringH + 6) / 2}
           ry={(ringH + 6) / 2}
           fill="none"
-          stroke="rgba(255, 240, 220, 0.36)"
+          stroke="rgba(223, 229, 235, 0.45)"
           strokeWidth="1.5"
           className="user-policy-guide-pulse-ring"
           style={{ transformOrigin: `${ringCx}px ${ringCy}px` }}
@@ -288,7 +288,7 @@ const PolicyOnboardingGuide = memo(function PolicyOnboardingGuide({
           rx={ringH / 2}
           ry={ringH / 2}
           fill="none"
-          stroke="#FFF0DC"
+          stroke="#DFE5EB"
           strokeWidth="2.2"
           strokeLinecap="round"
           pathLength="100"
@@ -301,7 +301,7 @@ const PolicyOnboardingGuide = memo(function PolicyOnboardingGuide({
           <path
             d={arrowPath}
             fill="none"
-            stroke="#FFF0DC"
+            stroke="#DFE5EB"
             strokeWidth="2.2"
             strokeLinecap="round"
             pathLength="100"
@@ -311,7 +311,7 @@ const PolicyOnboardingGuide = memo(function PolicyOnboardingGuide({
           <path
             d={arrowHeadPath}
             fill="none"
-            stroke="#FFF0DC"
+            stroke="#DFE5EB"
             strokeWidth="2.3"
             strokeLinecap="round"
             strokeLinejoin="round"

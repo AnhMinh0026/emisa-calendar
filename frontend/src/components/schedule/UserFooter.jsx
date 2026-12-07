@@ -102,7 +102,7 @@ const UserFooter = memo(function UserFooter({ contactLinks }) {
         padding: isMobile ? "38px 18px 88px" : "52px 24px 36px",
       }}
     >
-      <div style={{ maxWidth: 1240, margin: "0 auto" }}>
+      <div style={{ maxWidth: "var(--user-container, 1240px)", margin: "0 auto" }}>
         {/* Nội dung chính 3 cột cân đối */}
         <div
           style={{
@@ -118,24 +118,24 @@ const UserFooter = memo(function UserFooter({ contactLinks }) {
           <div>
             <div
               style={{
-                fontFamily: "var(--font-body)",
-                fontSize: 20,
-                fontWeight: 800,
-                letterSpacing: "0.26em",
-                color: "var(--cream-main)",
+                fontFamily: "var(--font-serif)",
+                fontSize: 28,
+                fontWeight: 600,
+                letterSpacing: "0.1em",
+                color: "var(--ice-text)",
                 textTransform: "uppercase",
-                lineHeight: 1.1,
+                lineHeight: 0.95,
               }}
             >
               EMISA
             </div>
             <div
               style={{
-                fontSize: 11,
+                fontSize: 9.5,
                 fontWeight: 600,
-                letterSpacing: "0.2em",
+                letterSpacing: "0.24em",
                 textTransform: "uppercase",
-                color: "var(--cream-soft)",
+                color: "var(--ice-text-soft)",
                 marginTop: 6,
               }}
             >
@@ -145,7 +145,7 @@ const UserFooter = memo(function UserFooter({ contactLinks }) {
               style={{
                 fontSize: 13,
                 lineHeight: 1.68,
-                color: "var(--cream-soft)",
+                color: "var(--ice-text-soft)",
                 marginTop: 14,
                 marginBottom: 0,
                 maxWidth: 340,
@@ -256,7 +256,7 @@ const UserFooter = memo(function UserFooter({ contactLinks }) {
               style={{
                 fontSize: 13,
                 lineHeight: 1.6,
-                color: "var(--cream-soft)",
+                color: "var(--ice-text-soft)",
                 marginTop: 14,
                 marginBottom: 16,
               }}
@@ -316,14 +316,14 @@ const UserFooter = memo(function UserFooter({ contactLinks }) {
           style={{
             marginTop: isMobile ? 28 : 40,
             paddingTop: 18,
-            borderTop: "1px solid rgba(255, 255, 255, 0.12)",
+            borderTop: "1px solid rgba(223, 229, 235, 0.14)",
             display: "flex",
             flexDirection: isMobile ? "column" : "row",
             alignItems: "center",
             justifyContent: "space-between",
             gap: 8,
             fontSize: 12,
-            color: "rgba(255, 255, 255, 0.56)",
+            color: "rgba(223, 229, 235, 0.55)",
             textAlign: isMobile ? "center" : "left",
           }}
         >

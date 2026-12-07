@@ -141,7 +141,7 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
       onClick: handleSelectFacebook,
       delayOpen: "80ms",
       delayClose: "0ms",
-      icon: <FacebookFilled style={{ color: "var(--cream-main)", fontSize: 17 }} />,
+      icon: <FacebookFilled style={{ color: "var(--ice-main)", fontSize: 17 }} />,
     },
     {
       key: "zalo",
@@ -152,7 +152,7 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
       delayOpen: "40ms",
       delayClose: "35ms",
       icon: (
-        <span style={{ color: "var(--cream-main)", display: "inline-flex" }}>
+        <span style={{ color: "var(--ice-main)", display: "inline-flex" }}>
           <ZaloDuotoneIcon size={18} />
         </span>
       ),
@@ -166,7 +166,7 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
       delayOpen: "0ms",
       delayClose: "70ms",
       icon: (
-        <EnvironmentFilled style={{ color: "var(--cream-main)", fontSize: 17 }} />
+        <EnvironmentFilled style={{ color: "var(--ice-main)", fontSize: 17 }} />
       ),
     },
   ];
@@ -207,8 +207,8 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
                     width: 38,
                     height: 38,
                     borderRadius: 12,
-                    background: "var(--red-main)",
-                    boxShadow: "0 6px 14px -4px rgba(54, 3, 7, 0.45)",
+                    background: "var(--ink-main)",
+                    boxShadow: "0 6px 14px -4px rgba(17, 18, 23, 0.35)",
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -222,7 +222,7 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
                     style={{
                       fontSize: 13.5,
                       fontWeight: 700,
-                      color: "var(--red-main)",
+                      color: "var(--ink-main)",
                       lineHeight: 1.25,
                       letterSpacing: "-0.015em",
                     }}
@@ -232,7 +232,7 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
                   <div
                     style={{
                       fontSize: 11.5,
-                      color: "var(--red-soft)",
+                      color: "var(--ink-muted)",
                       lineHeight: 1.3,
                       marginTop: 2,
                       whiteSpace: "nowrap",
@@ -249,34 +249,34 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
                   width: 24,
                   height: 24,
                   borderRadius: "50%",
-                  background: "rgba(89, 7, 13, 0.08)",
+                  background: "rgba(17, 18, 23, 0.06)",
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
                   flexShrink: 0,
                 }}
               >
-                <RightOutlined style={{ fontSize: 10, color: "var(--red-main)" }} />
+                <RightOutlined style={{ fontSize: 10, color: "var(--ink-main)" }} />
               </span>
             </button>
           ))}
         </div>
 
-        {/* Nút tròn Hỗ trợ (FAB nền #FFF0DC, icon tai nghe #59070D + Magnetic Hover) */}
+        {/* Nút tròn Hỗ trợ (FAB nền #111217, icon #DFE5EB + viền sáng mảnh nổi bật trên mọi nền) */}
         <MagneticButton
           id="btn-floating-contact-toggle"
           aria-label="Thông tin liên hệ và địa chỉ"
           onClick={() => setOpen((prev) => !prev)}
           className="user-fab-btn"
-          strength={0.34}
-          maxOffset={9}
+          strength={0.3}
+          maxOffset={8}
           style={{
             pointerEvents: "auto",
-            background: open ? "var(--red-dark)" : "var(--cream-main)",
-            color: open ? "var(--cream-main)" : "var(--red-main)",
+            background: open ? "var(--ink-hover)" : "var(--ink-main)",
+            color: "var(--ice-main)",
             border: open
-              ? "1.5px solid var(--cream-line)"
-              : "1.5px solid rgba(89, 7, 13, 0.14)",
+              ? "1.5px solid var(--ice-main)"
+              : "1.5px solid rgba(223, 229, 235, 0.48)",
           }}
         >
           <span
@@ -299,12 +299,12 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
         </MagneticButton>
       </div>
 
-      {/* Modal Địa chỉ Studio & Bản đồ (100% Duotone #FFF0DC / #59070D) */}
+      {/* Modal Địa chỉ Studio & Bản đồ (Monochrome #111217 / #FFFFFF) */}
       <ConfigProvider
         theme={{
           token: {
-            colorPrimary: "#59070D",
-            colorTextBase: "#59070D",
+            colorPrimary: "#111217",
+            colorTextBase: "#111217",
             colorBgElevated: "#FFFFFF",
             fontFamily: '"Be Vietnam Pro", "Inter", sans-serif',
           },
@@ -320,7 +320,7 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
           className="user-theme-modal"
           styles={{
             mask: {
-              backgroundColor: "rgba(54, 3, 7, 0.72)",
+              backgroundColor: "rgba(17, 18, 23, 0.56)",
               backdropFilter: "blur(6px)",
             },
             content: {
@@ -334,14 +334,14 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
                   width: 38,
                   height: 38,
                   borderRadius: 12,
-                  background: "var(--red-main)",
-                  color: "var(--cream-main)",
+                  background: "#111217",
+                  color: "#DFE5EB",
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
                   fontSize: 17,
                   flexShrink: 0,
-                  boxShadow: "0 6px 14px -4px rgba(54, 3, 7, 0.45)",
+                  boxShadow: "0 6px 14px -4px rgba(17, 18, 23, 0.35)",
                 }}
               >
                 <EnvironmentFilled />
@@ -351,7 +351,7 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
                   strong
                   style={{
                     fontSize: 18,
-                    color: "var(--red-main)",
+                    color: "#111217",
                     display: "block",
                     lineHeight: 1.25,
                     letterSpacing: "-0.02em",
@@ -363,7 +363,7 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
                 <Text
                   style={{
                     fontSize: 12.5,
-                    color: "var(--red-soft)",
+                    color: "rgba(17, 18, 23, 0.58)",
                     fontWeight: 400,
                   }}
                 >
@@ -386,7 +386,7 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
                 style={{
                   fontSize: 14,
                   fontWeight: 700,
-                  color: "var(--red-main)",
+                  color: "#111217",
                   lineHeight: 1.45,
                 }}
               >
@@ -402,7 +402,7 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
                 <div
                   style={{
                     fontSize: 12,
-                    color: "var(--red-soft)",
+                    color: "rgba(17, 18, 23, 0.62)",
                     fontWeight: 600,
                     display: "inline-flex",
                     alignItems: "center",
@@ -418,11 +418,11 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
                     width: 26,
                     height: 26,
                     borderRadius: 8,
-                    background: "var(--red-main)",
+                    background: "#111217",
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    color: "var(--cream-main)",
+                    color: "#DFE5EB",
                     flexShrink: 0,
                   }}
                 >
@@ -433,14 +433,14 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
           ) : (
             <div
               style={{
-                background: "rgba(89, 7, 13, 0.05)",
-                border: "1px solid var(--red-line)",
+                background: "#F4F6F8",
+                border: "1px solid rgba(17, 18, 23, 0.1)",
                 borderRadius: 14,
                 padding: "14px 16px",
                 marginTop: 14,
                 marginBottom: 14,
                 fontSize: 13.5,
-                color: "var(--red-soft)",
+                color: "rgba(17, 18, 23, 0.68)",
                 lineHeight: 1.55,
               }}
             >
@@ -454,9 +454,9 @@ const FloatingContactWidget = memo(function FloatingContactWidget({
               style={{
                 borderRadius: 14,
                 overflow: "hidden",
-                border: "1px solid var(--red-line)",
+                border: "1px solid rgba(17, 18, 23, 0.1)",
                 height: 240,
-                background: "rgba(89, 7, 13, 0.08)",
+                background: "#EEF2F6",
               }}
             >
               <iframe

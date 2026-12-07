@@ -10,14 +10,15 @@ const NAV_ITEMS = [
 ];
 
 /**
- * Minimalist Luxury Duotone Sticky Navbar for User Pages
- * - Transparent on top of the wine-red Hero; frosted wine-red blur (backdrop-filter: blur(12px)) on scroll
- * - Left: Bold uppercase EMISA in Warm Cream (#FFF0DC)
- * - Right: Lịch học, Feedback & Chính sách (kèm chỉ dẫn lần đầu trong phiên)
+ * High-Fashion Minimalist Sticky Navbar (#111217 trên nền Hero #DFE5EB -> #F4F6F8)
+ * - Trong suốt trên Hero; chuyển sang nền kính mờ #DFE5EB/85 khi cuộn trang
+ * - Trái: Logo "EMISA" font Serif in hoa + dòng nhỏ "MAKEUP ACADEMY" bên dưới
+ * - Phải: Lịch học, Feedback & Chính sách màu #111217, gạch chân mảnh khi active
  */
 const PublicNavHeader = memo(function PublicNavHeader({
   activeTab = "schedule",
   onResetSchedule,
+  isDarkHero = false,
 }) {
   const navigate = useNavigate();
   const screens = Grid.useBreakpoint();
@@ -86,12 +87,15 @@ const PublicNavHeader = memo(function PublicNavHeader({
 
   return (
     <>
-      <header className={`user-navbar ${isScrolled ? "is-scrolled" : ""}`}>
+      <header
+        className={`user-navbar ${isScrolled ? "is-scrolled" : ""} ${isDarkHero ? "is-on-dark" : ""}`}
+      >
         <div
+          className="user-navbar-inner"
           style={{
-            maxWidth: 1240,
+            maxWidth: "var(--user-container, 1240px)",
             margin: "0 auto",
-            height: isMobile ? 58 : 66,
+            height: "var(--user-nav-h, 74px)",
             padding: isMobile ? "0 16px" : "0 24px",
             display: "flex",
             alignItems: "center",
@@ -99,36 +103,39 @@ const PublicNavHeader = memo(function PublicNavHeader({
             gap: isMobile ? 10 : 16,
           }}
         >
-          {/* Left: EMISA Brand Mark */}
+          {/* Left: EMISA Serif Brand Mark + MAKEUP ACADEMY */}
           <button
             type="button"
             onClick={handleBrandClick}
             className="user-navbar-brand"
-            aria-label="EMISA Trang chủ"
+            aria-label="EMISA Makeup Academy Trang chủ"
           >
             <span
+              className="user-navbar-brand-title"
               style={{
-                fontSize: isMobile ? 16 : 19,
-                fontWeight: 800,
-                letterSpacing: isMobile ? "0.18em" : "0.24em",
-                color: "var(--cream-main)",
-                lineHeight: 1,
-                textTransform: "uppercase",
-                fontFamily: "var(--font-body)",
+                fontSize: isMobile ? 22 : 28,
               }}
             >
               EMISA
             </span>
+            <span
+              className="user-navbar-brand-sub"
+              style={{
+                fontSize: isMobile ? 7.5 : 8.5,
+              }}
+            >
+              MAKEUP ACADEMY
+            </span>
           </button>
 
-          {/* Right: Minimalist Duotone Navigation */}
+          {/* Right: Minimalist Editorial Navigation */}
           <nav
             aria-label="Điều hướng khách hàng"
             style={{
               display: "inline-flex",
               alignItems: "center",
               height: "100%",
-              gap: isMobile ? 16 : 32,
+              gap: isMobile ? 16 : 34,
               flexShrink: 0,
             }}
           >
@@ -144,7 +151,7 @@ const PublicNavHeader = memo(function PublicNavHeader({
                   style={{
                     fontSize: isMobile ? 13 : 14.5,
                     fontWeight: isActive ? 700 : 500,
-                    letterSpacing: "0.01em",
+                    letterSpacing: "0.005em",
                   }}
                 >
                   {item.label}

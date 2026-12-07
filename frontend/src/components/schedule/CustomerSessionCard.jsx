@@ -51,8 +51,8 @@ const CustomerSessionCard = memo(function CustomerSessionCard({
       >
         <span
           style={{
-            backgroundColor: isFull ? "#9CA3AF" : "#1D1D1F",
-            color: "#FFFFFF",
+            backgroundColor: isFull ? "rgba(17, 18, 23, 0.28)" : "#111217",
+            color: isFull ? "#FFFFFF" : "#DFE5EB",
             fontWeight: 700,
             fontSize: 12.5,
             letterSpacing: "0.03em",
@@ -70,14 +70,17 @@ const CustomerSessionCard = memo(function CustomerSessionCard({
           {session.classCode}
         </span>
 
-        {/* Pill trạng thái: Xanh lá tươi khi còn chỗ, Xám trung tính khi đã đầy/đóng */}
+        {/* Pill trạng thái: Xanh lá real-time khi còn chỗ, xám nhạt khi đã đầy/đóng */}
         <span
           style={{
             display: "inline-flex",
             alignItems: "center",
             gap: 6,
-            backgroundColor: !isFull ? "#ECFDF3" : "#E4E0DD",
-            color: !isFull ? "#15803D" : "#78716C",
+            backgroundColor: !isFull ? "#ECFDF5" : "rgba(17, 18, 23, 0.06)",
+            color: !isFull ? "#15803D" : "rgba(17, 18, 23, 0.5)",
+            border: !isFull
+              ? "1px solid rgba(22, 163, 74, 0.24)"
+              : "1px solid rgba(17, 18, 23, 0.08)",
             padding: "4px 11px",
             borderRadius: 999,
             fontSize: 12,
@@ -89,10 +92,10 @@ const CustomerSessionCard = memo(function CustomerSessionCard({
           <span
             className={!isFull ? "user-session-status-dot" : undefined}
             style={{
-              width: 6,
-              height: 6,
+              width: 7,
+              height: 7,
               borderRadius: "50%",
-              background: !isFull ? "#22C55E" : "#A8A29E",
+              background: !isFull ? "#22C55E" : "rgba(17, 18, 23, 0.32)",
               display: "inline-block",
               flexShrink: 0,
             }}
@@ -119,8 +122,10 @@ const CustomerSessionCard = memo(function CustomerSessionCard({
             key={i}
             className="user-session-date-box"
             style={{
-              background: isFull ? "#E6E0DC" : "#FAFAFC",
-              border: isFull ? "1px solid #DBD4CF" : "1px solid #ECECEE",
+              background: isFull ? "rgba(17, 18, 23, 0.04)" : "#F4F6F8",
+              border: isFull
+                ? "1px solid rgba(17, 18, 23, 0.07)"
+                : "1px solid rgba(17, 18, 23, 0.08)",
               borderRadius: 12,
               padding: "9px 11px",
               display: "flex",
@@ -133,7 +138,7 @@ const CustomerSessionCard = memo(function CustomerSessionCard({
               <span
                 style={{
                   fontSize: 11.5,
-                  color: "#8E8E93",
+                  color: "rgba(17, 18, 23, 0.52)",
                   fontWeight: 600,
                   lineHeight: 1.2,
                 }}
@@ -144,7 +149,7 @@ const CustomerSessionCard = memo(function CustomerSessionCard({
                 style={{
                   fontSize: 13.5,
                   fontWeight: 700,
-                  color: isFull ? "#57534E" : "#1D1D1F",
+                  color: isFull ? "rgba(17, 18, 23, 0.55)" : "#111217",
                   lineHeight: 1.2,
                   letterSpacing: "-0.02em",
                 }}
@@ -157,9 +162,9 @@ const CustomerSessionCard = memo(function CustomerSessionCard({
               style={{
                 fontSize: 12,
                 fontWeight: 600,
-                color: isFull ? "#78716C" : "#3A3A3C",
-                background: isFull ? "#F5F2F0" : "#FFFFFF",
-                border: isFull ? "1px solid #DDD6D1" : "1px solid #E5E5EA",
+                color: isFull ? "rgba(17, 18, 23, 0.52)" : "rgba(17, 18, 23, 0.8)",
+                background: isFull ? "rgba(255, 255, 255, 0.65)" : "#FFFFFF",
+                border: "1px solid rgba(17, 18, 23, 0.09)",
                 borderRadius: 7,
                 padding: "3px 8px",
                 textAlign: "center",
@@ -177,7 +182,7 @@ const CustomerSessionCard = memo(function CustomerSessionCard({
               <ClockCircleOutlined
                 style={{
                   fontSize: 11,
-                  color: isFull ? "#A8A29E" : "#8E8E93",
+                  color: "rgba(17, 18, 23, 0.45)",
                   flexShrink: 0,
                 }}
               />
@@ -194,16 +199,16 @@ const CustomerSessionCard = memo(function CustomerSessionCard({
         style={{
           marginTop: "auto",
           paddingTop: 12,
-          borderTop: isFull ? "1px solid #DDD6D1" : "1px solid #F2F2F7",
+          borderTop: "1px solid rgba(17, 18, 23, 0.08)",
           fontSize: 13,
           lineHeight: 1.4,
         }}
       >
-        <span style={{ color: "#8E8E93" }}>
+        <span style={{ color: "rgba(17, 18, 23, 0.55)" }}>
           Sĩ số:{" "}
           <strong
             style={{
-              color: isFull ? "#57534E" : "#1D1D1F",
+              color: isFull ? "rgba(17, 18, 23, 0.55)" : "#111217",
               fontWeight: 600,
             }}
           >
@@ -212,26 +217,21 @@ const CustomerSessionCard = memo(function CustomerSessionCard({
         </span>
 
         {!isFull ? (
-          <span
-            style={{
-              color: "var(--red-main)",
-              fontWeight: 700,
-              fontSize: 13,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 5,
+          <button
+            type="button"
+            className="user-session-register-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRegister?.(session);
             }}
           >
-            Đăng ký
-            <ArrowRightOutlined
-              className="user-session-cta-arrow"
-              style={{ fontSize: 11, transition: "transform 0.24s ease" }}
-            />
-          </span>
+            <span className="user-session-register-label">Đăng ký</span>
+            <ArrowRightOutlined className="user-session-cta-arrow" />
+          </button>
         ) : (
           <span
             style={{
-              color: "#78716C",
+              color: "rgba(17, 18, 23, 0.48)",
               fontSize: 12.5,
               fontWeight: 500,
             }}

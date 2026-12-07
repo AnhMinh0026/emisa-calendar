@@ -38,22 +38,22 @@ export default function ScheduleFilterBar({
           alignItems: "center",
           gap: 6,
           height: "var(--ctrl-h)",
-          background: "rgba(255, 255, 255, 0.12)",
+          background: "var(--white-pure)",
           padding: "0 14px",
           borderRadius: "var(--ctrl-radius)",
-          border: "1px solid var(--cream-line)",
+          border: "1px solid rgba(17, 18, 23, 0.14)",
         }}
       >
         <span
           style={{
             fontSize: 13.5,
             fontWeight: 800,
-            color: "var(--cream-main)",
+            color: "var(--ink-main)",
           }}
         >
           {sessionCount}
         </span>
-        <span style={{ fontSize: 13, color: "var(--cream-soft)" }}>
+        <span style={{ fontSize: 13, color: "var(--ink-muted)" }}>
           lớp học
         </span>
       </div>

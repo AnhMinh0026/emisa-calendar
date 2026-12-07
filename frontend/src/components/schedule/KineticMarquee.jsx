@@ -2,6 +2,7 @@ import { memo } from "react";
 
 const MARQUEE_SEGMENTS = [
   "EMISA MAKEUP ACADEMY",
+  "BASIC NHÓM",
   "BASIC 1:1",
   "ADVANCED 1:1",
   "ĐĂNG KÝ NGAY",

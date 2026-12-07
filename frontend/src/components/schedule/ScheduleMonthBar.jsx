@@ -29,7 +29,7 @@ const MonthTab = memo(function MonthTab({ monthKey, active, onClick, id }) {
           style={{
             fontSize: 12,
             fontWeight: 400,
-            color: active ? "var(--cream-main)" : "var(--cream-soft)",
+            color: active ? "var(--ink-main)" : "var(--ink-muted)",
             opacity: active ? 0.85 : 0.72,
           }}
         >
@@ -37,7 +37,7 @@ const MonthTab = memo(function MonthTab({ monthKey, active, onClick, id }) {
         </span>
       )}
 
-      {/* Thanh gạch chân trắng khi active */}
+      {/* Thanh gạch chân đen than khi active */}
       <span
         style={{
           position: "absolute",
@@ -46,7 +46,7 @@ const MonthTab = memo(function MonthTab({ monthKey, active, onClick, id }) {
           right: active ? 14 : "50%",
           height: 2,
           borderRadius: 999,
-          background: active ? "var(--cream-main)" : "transparent",
+          background: active ? "var(--ink-main)" : "transparent",
           transition: "all 0.24s cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       />
@@ -76,12 +76,12 @@ const ScheduleMonthBar = memo(function ScheduleMonthBar({
       className="user-schedule-filterbar"
       style={{
         width: "100%",
-        top: screens.sm ? 66 : 58,
+        top: "var(--user-nav-h, 74px)",
       }}
     >
       <div
         style={{
-          maxWidth: 1240,
+          maxWidth: "var(--user-container, 1240px)",
           margin: "0 auto",
           padding: screens.sm ? "0 24px" : "0 16px",
         }}
