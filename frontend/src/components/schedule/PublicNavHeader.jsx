@@ -103,28 +103,20 @@ const PublicNavHeader = memo(function PublicNavHeader({
             gap: isMobile ? 10 : 16,
           }}
         >
-          {/* Left: EMISA Serif Brand Mark + MAKEUP ACADEMY */}
+          {/* Left: EMISA Serif Brand Mark */}
           <button
             type="button"
             onClick={handleBrandClick}
             className="user-navbar-brand"
-            aria-label="EMISA Makeup Academy Trang chủ"
+            aria-label="EMISA Trang chủ"
           >
             <span
               className="user-navbar-brand-title"
               style={{
-                fontSize: isMobile ? 22 : 28,
+                fontSize: isMobile ? 18.5 : 28,
               }}
             >
               EMISA
-            </span>
-            <span
-              className="user-navbar-brand-sub"
-              style={{
-                fontSize: isMobile ? 7.5 : 8.5,
-              }}
-            >
-              MAKEUP ACADEMY
             </span>
           </button>
 
@@ -135,7 +127,7 @@ const PublicNavHeader = memo(function PublicNavHeader({
               display: "inline-flex",
               alignItems: "center",
               height: "100%",
-              gap: isMobile ? 16 : 34,
+              gap: isMobile ? 14 : 34,
               flexShrink: 0,
             }}
           >

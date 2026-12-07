@@ -538,7 +538,7 @@
   .user-theme .user-editorial-copy {
     position: relative;
     z-index: 3;
-    padding: 12px 0 20px;
+    padding: 16px 0 22px;
     align-self: center;
   }
 
@@ -547,44 +547,67 @@
   }
 
   .user-theme .user-editorial-h1-line1 {
-    margin-bottom: 5px;
+    font-size: 0.78em;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: rgba(17, 18, 23, 0.82);
+    margin-bottom: 6px;
   }
 
   .user-theme .user-editorial-h1-box {
-    padding: 4px 10px 6px;
-    border-radius: 8px;
-    box-shadow: 0 10px 20px -10px rgba(17, 18, 23, 0.36);
+    padding: 5px 11px 6px;
+    border-radius: 7px;
+    box-shadow: 0 10px 20px -10px rgba(17, 18, 23, 0.32);
   }
 
   .user-theme .user-editorial-tagline {
-    margin-top: 9px;
-    padding-bottom: 0;
-    border-bottom: none;
-    font-weight: 600;
-    color: rgba(17, 18, 23, 0.72);
-    line-height: 1.4;
-  }
-
-  .user-theme .user-editorial-desc {
-    display: none;
-  }
-
-  .user-theme .user-editorial-actions {
     margin-top: 12px;
-    flex-direction: row;
-    align-items: center;
+    padding-top: 9px;
+    padding-bottom: 9px;
+    border-bottom: none;
+    position: relative;
+    font-weight: 500;
+    font-style: italic;
+    color: rgba(17, 18, 23, 0.72);
+    line-height: 1.5;
+    letter-spacing: 0.005em;
   }
 
-  .user-theme .user-editorial-cta {
-    width: auto;
-    height: 34px;
-    padding: 0 13px;
-    font-size: 12px;
-    gap: 6px;
-    border-radius: 8px;
-    box-shadow: 0 8px 18px -8px rgba(17, 18, 23, 0.38);
+  .user-theme .user-editorial-mobile-quote {
+    display: inline-block;
   }
 
+  .user-theme .user-editorial-quote-mark {
+    font-family: var(--font-serif);
+    font-style: normal;
+    font-size: 1.35em;
+    font-weight: 700;
+    line-height: 0.8;
+    color: var(--ink-main);
+    margin: 0 2px;
+  }
+
+  .user-theme .user-editorial-tagline::before,
+  .user-theme .user-editorial-tagline::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 1.5px;
+    background: linear-gradient(90deg, rgba(17, 18, 23, 0.42) 0%, rgba(17, 18, 23, 0.16) 100%);
+    border-radius: 999px;
+  }
+
+  .user-theme .user-editorial-tagline::before {
+    top: 0;
+  }
+
+  .user-theme .user-editorial-tagline::after {
+    bottom: 0;
+  }
+
+  .user-theme .user-editorial-desc,
+  .user-theme .user-editorial-actions,
   .user-theme .user-hero-search-wrap {
     display: none;
   }
@@ -2001,30 +2024,48 @@
   border-color: rgba(223, 229, 235, 0.45);
 }
 
-/* ── Policy Page Centered Smooth PDF Scroll Reader (Monochrome) ── */
-.user-theme .user-pdf-toolbar-row {
+/* ── Policy Page Centered Smooth PDF Scroll Reader (Full-bleed Sticky Bar) ── */
+.user-theme .user-pdf-sticky-bar {
   position: sticky;
-  top: calc(var(--user-nav-h, 74px) + 10px);
-  z-index: 20;
-  max-width: 860px;
-  margin: 0 auto 20px;
-  display: flex;
-  align-items: stretch;
-  gap: 10px;
+  top: var(--user-nav-h, 74px);
+  z-index: 25;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-bottom: 1px solid rgba(17, 18, 23, 0.1);
+  box-shadow: 0 8px 24px -16px rgba(17, 18, 23, 0.16);
 }
 
-.user-theme .user-pdf-side-back-btn {
+.user-theme .user-pdf-toolbar-inner {
+  max-width: 908px;
+  margin: 0 auto;
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.user-theme .user-pdf-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.user-theme .user-pdf-inline-back-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 0 16px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid rgba(17, 18, 23, 0.1);
-  box-shadow: 0 12px 30px -14px rgba(17, 18, 23, 0.14);
+  gap: 6px;
+  height: var(--ctrl-h);
+  padding: 0 13px;
+  border-radius: var(--ctrl-radius);
+  background: var(--ice-surface);
+  border: 1px solid rgba(17, 18, 23, 0.12);
   color: var(--ink-main);
   font-family: var(--font-body);
   font-size: 13px;
@@ -2036,46 +2077,39 @@
     background-color 0.22s ease,
     border-color 0.22s ease,
     color 0.22s ease,
-    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.24s ease;
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .user-theme .user-pdf-side-back-icon {
-  font-size: 12px;
+  font-size: 11.5px;
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.user-theme .user-pdf-side-back-btn:hover {
+.user-theme .user-pdf-inline-back-btn:hover {
   background: var(--ink-main);
   border-color: var(--ink-main);
   color: var(--ice-main);
-  transform: translateY(-1px);
-  box-shadow: 0 12px 24px -10px rgba(17, 18, 23, 0.4);
 }
 
-.user-theme .user-pdf-side-back-btn:hover .user-pdf-side-back-icon {
+.user-theme .user-pdf-inline-back-btn:hover .user-pdf-side-back-icon {
   transform: translateX(-3px);
 }
 
-.user-theme .user-pdf-side-back-btn:active {
-  transform: translateY(0) scale(0.97);
+.user-theme .user-pdf-inline-back-btn:active {
+  transform: scale(0.97);
 }
 
-.user-theme .user-pdf-toolbar {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid rgba(17, 18, 23, 0.1);
-  box-shadow: 0 12px 30px -14px rgba(17, 18, 23, 0.14);
-  display: flex;
+.user-theme .user-pdf-toolbar-divider {
+  width: 1px;
+  height: 24px;
+  background: rgba(17, 18, 23, 0.12);
+  flex-shrink: 0;
+}
+
+.user-theme .user-pdf-toolbar-actions {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .user-theme .user-pdf-toolbar-info {
@@ -2379,23 +2413,77 @@
 }
 
 @media (max-width: 575px) {
-  .user-theme .user-pdf-toolbar-row {
-    top: calc(var(--user-nav-h, 64px) + 6px);
+  .user-theme .user-pdf-toolbar-inner {
+    padding: 9px 14px;
     flex-direction: column;
+    align-items: stretch;
     gap: 8px;
   }
 
-  .user-theme .user-pdf-side-back-btn {
-    align-self: flex-start;
-    height: 34px;
-    padding: 0 13px;
-    border-radius: var(--ctrl-radius);
-    font-size: 12.5px;
+  .user-theme .user-pdf-toolbar-left {
+    gap: 10px;
   }
 
-  .user-theme .user-pdf-toolbar {
-    padding: 9px 11px;
-    border-radius: 14px;
+  .user-theme .user-pdf-inline-back-btn {
+    height: 32px;
+    padding: 0 11px;
+    font-size: 12px;
+    gap: 5px;
+  }
+
+  .user-theme .user-pdf-toolbar-divider {
+    height: 20px;
+  }
+
+  .user-theme .user-pdf-toolbar-icon {
+    display: none;
+  }
+
+  .user-theme .user-pdf-toolbar-title {
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .user-theme .user-pdf-toolbar-sub {
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .user-theme .user-pdf-toolbar-controls {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .user-theme .user-pdf-toolbar-actions {
+    gap: 6px;
+  }
+
+  .user-theme .user-pdf-zoom-group {
+    height: 32px;
+  }
+
+  .user-theme .user-pdf-tool-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+
+  .user-theme .user-pdf-zoom-readout {
+    min-width: 38px;
+    height: 28px;
+    font-size: 11.5px;
+  }
+
+  .user-theme .user-pdf-download-btn {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
+    gap: 5px;
   }
 
   .user-theme .user-pdf-sheet {

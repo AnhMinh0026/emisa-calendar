@@ -500,35 +500,27 @@ export default function CustomerPolicyPage() {
           </div>
         </section>
 
-        {/* Khu vực trình đọc PDF đặt chính giữa trang */}
-        <main
-          style={{
-            position: "relative",
-            zIndex: 3,
-            maxWidth: 960,
-            margin: "0 auto",
-            padding: isMobile ? "24px 14px 42px" : "40px 24px 56px",
-            minHeight: "52vh",
-          }}
-        >
-          {/* Hàng công cụ dính phía trên tài liệu: Nút Quay lại bên trái kế thanh tool PDF */}
-          <div className="user-pdf-toolbar-row user-reveal">
-            <button
-              type="button"
-              id="btn-policy-top-back"
-              className="user-pdf-side-back-btn"
-              onClick={handleBackToSchedule}
-            >
-              <ArrowLeftOutlined className="user-pdf-side-back-icon" />
-              <span>Quay lại</span>
-            </button>
+        {/* Thanh công cụ PDF dính toàn chiều ngang (Full-bleed sticky ngay dưới Navbar) */}
+        <div className="user-pdf-sticky-bar">
+          <div className="user-pdf-toolbar-inner">
+            <div className="user-pdf-toolbar-left">
+              <button
+                type="button"
+                id="btn-policy-top-back"
+                className="user-pdf-inline-back-btn"
+                onClick={handleBackToSchedule}
+              >
+                <ArrowLeftOutlined className="user-pdf-side-back-icon" />
+                <span>Quay lại</span>
+              </button>
 
-            <div className="user-pdf-toolbar">
+              <span className="user-pdf-toolbar-divider" aria-hidden="true" />
+
               <div className="user-pdf-toolbar-info">
                 <span className="user-pdf-toolbar-icon" aria-hidden="true">
                   <FilePdfOutlined />
                 </span>
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <div className="user-pdf-toolbar-title">
                     Chính sách học viên EMISA
                   </div>
@@ -541,41 +533,43 @@ export default function CustomerPolicyPage() {
                   </div>
                 </div>
               </div>
+            </div>
 
-              <div className="user-pdf-toolbar-controls">
-                {numPages > 0 && (
-                  <div className="user-pdf-zoom-group" aria-label="Thu phóng tài liệu">
-                    <button
-                      type="button"
-                      className="user-pdf-tool-btn"
-                      onClick={handleZoomOut}
-                      disabled={zoom <= 0.75}
-                      aria-label="Thu nhỏ"
-                      title="Thu nhỏ"
-                    >
-                      <ZoomOutOutlined />
-                    </button>
-                    <button
-                      type="button"
-                      className="user-pdf-zoom-readout"
-                      onClick={handleZoomReset}
-                      title="Đặt lại 100%"
-                    >
-                      {Math.round(zoom * 100)}%
-                    </button>
-                    <button
-                      type="button"
-                      className="user-pdf-tool-btn"
-                      onClick={handleZoomIn}
-                      disabled={zoom >= 1.5}
-                      aria-label="Phóng to"
-                      title="Phóng to"
-                    >
-                      <ZoomInOutlined />
-                    </button>
-                  </div>
-                )}
+            <div className="user-pdf-toolbar-controls">
+              {numPages > 0 && (
+                <div className="user-pdf-zoom-group" aria-label="Thu phóng tài liệu">
+                  <button
+                    type="button"
+                    className="user-pdf-tool-btn"
+                    onClick={handleZoomOut}
+                    disabled={zoom <= 0.75}
+                    aria-label="Thu nhỏ"
+                    title="Thu nhỏ"
+                  >
+                    <ZoomOutOutlined />
+                  </button>
+                  <button
+                    type="button"
+                    className="user-pdf-zoom-readout"
+                    onClick={handleZoomReset}
+                    title="Đặt lại 100%"
+                  >
+                    {Math.round(zoom * 100)}%
+                  </button>
+                  <button
+                    type="button"
+                    className="user-pdf-tool-btn"
+                    onClick={handleZoomIn}
+                    disabled={zoom >= 1.5}
+                    aria-label="Phóng to"
+                    title="Phóng to"
+                  >
+                    <ZoomInOutlined />
+                  </button>
+                </div>
+              )}
 
+              <div className="user-pdf-toolbar-actions">
                 <a
                   href={activePdfUrl}
                   target="_blank"
@@ -593,11 +587,24 @@ export default function CustomerPolicyPage() {
                   className="user-pdf-download-btn"
                 >
                   <DownloadOutlined />
-                  <span>{isMobile ? "Tải" : "Tải PDF"}</span>
+                  <span>Tải PDF</span>
                 </a>
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Khu vực trình đọc PDF đặt chính giữa trang */}
+        <main
+          style={{
+            position: "relative",
+            zIndex: 3,
+            maxWidth: 908,
+            margin: "0 auto",
+            padding: isMobile ? "20px 14px 42px" : "28px 24px 56px",
+            minHeight: "52vh",
+          }}
+        >
 
           {/* Khung hiển thị các trang PDF xếp dọc ở chính giữa */}
           <div ref={stageRef} className="user-pdf-stage">

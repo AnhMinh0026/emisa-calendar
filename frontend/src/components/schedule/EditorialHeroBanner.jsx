@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { Input, Grid } from "antd";
-import { ArrowDownOutlined, ArrowRightOutlined, SearchOutlined } from "@ant-design/icons";
+import { ArrowRightOutlined, SearchOutlined } from "@ant-design/icons";
 import heroModelImg from "../../assets/hero-model.png";
 
 // Các hạt trang trí nổi động theo hướng chéo mũi tên đằng sau ảnh chủ thể (đơn sắc #111217)
@@ -144,7 +144,7 @@ const EditorialHeroBanner = memo(function EditorialHeroBanner({
             className="user-editorial-h1 user-reveal user-reveal-delay-2"
             style={{
               fontSize: isMobile
-                ? "clamp(16.5px, 4.6vw, 22px)"
+                ? "clamp(17px, 4.7vw, 22px)"
                 : isTablet
                   ? "clamp(38px, 5.8vw, 52px)"
                   : "clamp(40px, 3.85vw, 56px)",
@@ -161,7 +161,20 @@ const EditorialHeroBanner = memo(function EditorialHeroBanner({
                 fontSize: isMobile ? 11.5 : isTablet ? 19 : 21.5,
               }}
             >
-              Định Hình Phong Cách - Tự Tin Tỏa Sáng
+              {isMobile ? (
+                <span className="user-editorial-mobile-quote">
+                  <span style={{ display: "block", whiteSpace: "nowrap" }}>
+                    <span className="user-editorial-quote-mark">“</span>
+                    Định Hình Phong Cách
+                  </span>
+                  <span style={{ display: "block", whiteSpace: "nowrap" }}>
+                    Tự Tin Tỏa Sáng
+                    <span className="user-editorial-quote-mark">”</span>
+                  </span>
+                </span>
+              ) : (
+                "Định Hình Phong Cách - Tự Tin Tỏa Sáng"
+              )}
             </div>
           </div>
 
@@ -181,13 +194,9 @@ const EditorialHeroBanner = memo(function EditorialHeroBanner({
               className="user-editorial-cta"
               onClick={onScrollToCourses}
             >
-              <span>{isMobile ? "Xem khóa học" : "Đăng Ký Ngay"}</span>
+              <span>Đăng Ký Ngay</span>
               <span className="user-editorial-cta-arrow" aria-hidden="true">
-                {isMobile ? (
-                  <ArrowDownOutlined style={{ fontSize: 11.5 }} />
-                ) : (
-                  <ArrowRightOutlined style={{ fontSize: 13 }} />
-                )}
+                <ArrowRightOutlined style={{ fontSize: 13 }} />
               </span>
             </button>
 
