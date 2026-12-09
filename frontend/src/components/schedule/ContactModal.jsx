@@ -203,14 +203,14 @@ const ContactModal = memo(function ContactModal({
             </Text>
             <Text
               style={{
-                fontSize: isMobile ? 12.5 : 14,
-                color: "rgba(17, 18, 23, 0.55)",
-                fontWeight: 400,
+                fontSize: isMobile ? 13 : 14.5,
+                color: courseTitle ? "rgba(17, 18, 23, 0.72)" : "rgba(17, 18, 23, 0.55)",
+                fontWeight: courseTitle ? 600 : 400,
                 display: "block",
                 marginTop: 4,
               }}
             >
-              Kiểm tra thông tin ca học và gửi tư vấn
+              {courseTitle || "Kiểm tra thông tin ca học và gửi tư vấn"}
             </Text>
           </div>
         }
@@ -226,7 +226,7 @@ const ContactModal = memo(function ContactModal({
                 marginBottom: isMobile ? 12 : 16,
               }}
             >
-              {/* Hàng 1: Mã lớp + Tên khóa học & Pill chỗ trống đơn sắc */}
+              {/* Hàng 1: Mã lớp & Pill chỗ trống xanh lá real-time */}
               <Flex
                 justify="space-between"
                 align="center"
@@ -237,36 +237,21 @@ const ContactModal = memo(function ContactModal({
                   borderBottom: "1px solid rgba(17, 18, 23, 0.08)",
                 }}
               >
-                <Flex align="center" gap={10} style={{ minWidth: 0, flex: 1 }}>
-                  <span
-                    style={{
-                      backgroundColor: "#111217",
-                      color: "#DFE5EB",
-                      fontWeight: 700,
-                      fontSize: isMobile ? 12 : 13,
-                      padding: isMobile ? "3px 9px" : "4px 11px",
-                      borderRadius: 8,
-                      flexShrink: 0,
-                      letterSpacing: "0.03em",
-                      lineHeight: "18px",
-                    }}
-                  >
-                    {session.classCode}
-                  </span>
-                  <Text
-                    strong
-                    style={{
-                      fontSize: isMobile ? 14 : 16.5,
-                      color: "#111217",
-                      letterSpacing: "-0.015em",
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {courseTitle || `Lớp ${session.classCode}`}
-                  </Text>
-                </Flex>
+                <span
+                  style={{
+                    backgroundColor: "#111217",
+                    color: "#DFE5EB",
+                    fontWeight: 700,
+                    fontSize: isMobile ? 12 : 13,
+                    padding: isMobile ? "3px 9px" : "4px 11px",
+                    borderRadius: 8,
+                    flexShrink: 0,
+                    letterSpacing: "0.03em",
+                    lineHeight: "18px",
+                  }}
+                >
+                  {session.classCode}
+                </span>
 
                 {remainingSlots > 0 && (
                   <span
@@ -276,9 +261,9 @@ const ContactModal = memo(function ContactModal({
                       gap: 6,
                       fontSize: isMobile ? 11.5 : 12.5,
                       fontWeight: 600,
-                      color: "#111217",
-                      background: "#FFFFFF",
-                      border: "1px solid rgba(17, 18, 23, 0.12)",
+                      color: "#15803D",
+                      background: "#ECFDF5",
+                      border: "1px solid rgba(22, 163, 74, 0.24)",
                       padding: isMobile ? "3px 10px" : "4px 12px",
                       borderRadius: 999,
                       whiteSpace: "nowrap",
@@ -286,12 +271,14 @@ const ContactModal = memo(function ContactModal({
                     }}
                   >
                     <span
+                      className="user-session-status-dot"
                       style={{
-                        width: 6,
-                        height: 6,
+                        width: 7,
+                        height: 7,
                         borderRadius: "50%",
-                        background: "#111217",
+                        background: "#22C55E",
                         display: "inline-block",
+                        flexShrink: 0,
                       }}
                     />
                     Còn {remainingSlots} chỗ

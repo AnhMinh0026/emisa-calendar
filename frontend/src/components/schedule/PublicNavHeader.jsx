@@ -29,7 +29,7 @@ const PublicNavHeader = memo(function PublicNavHeader({
   useEffect(() => {
     const handleScroll = () => {
       const y = window.scrollY || document.documentElement.scrollTop || 0;
-      setIsScrolled(y > 10);
+      setIsScrolled(y > 2);
     };
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });

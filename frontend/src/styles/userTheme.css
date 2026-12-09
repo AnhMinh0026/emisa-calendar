@@ -77,10 +77,10 @@
 }
 
 .user-theme .user-navbar.is-scrolled {
-  background: rgba(223, 229, 235, 0.88);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  border-bottom: 1px solid rgba(17, 18, 23, 0.09);
+  background: var(--ice-main);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid rgba(17, 18, 23, 0.1);
   box-shadow: 0 10px 28px -16px rgba(17, 18, 23, 0.16);
 }
 
@@ -1308,7 +1308,8 @@
   border-color: rgba(17, 18, 23, 0.14) !important;
 }
 
-.user-theme .user-session-status-dot {
+.user-theme .user-session-status-dot,
+.user-theme-modal .user-session-status-dot {
   animation: userStatusPulse 2s infinite ease-in-out;
 }
 
@@ -1441,6 +1442,19 @@
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.26s ease;
+}
+
+/* Lightbox xem ảnh chi tiết trang Feedback: làm mờ nền phía sau để tập trung vào ảnh */
+.user-feedback-preview-root .ant-image-preview-mask,
+.user-feedback-preview-mask {
+  background-color: rgba(17, 18, 23, 0.72) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+}
+
+.user-feedback-preview-root .ant-image-preview-img {
+  border-radius: 10px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
 }
 
 @media (min-width: 768px) {
@@ -2817,6 +2831,7 @@
   .user-theme .user-reveal,
   .user-theme .user-card-stagger,
   .user-theme .user-session-status-dot,
+  .user-theme-modal .user-session-status-dot,
   .user-policy-guide-backdrop,
   .user-policy-guide-draw-circle,
   .user-policy-guide-pulse-ring,

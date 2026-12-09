@@ -1,13 +1,17 @@
-import { DatePicker, Grid } from "antd";
+import { Col, DatePicker, Grid, Row } from "antd";
+
+const SESSION_GRID_GUTTER = [
+  { xs: 18, sm: 20, md: 24, lg: 28, xl: 30, xxl: 34 },
+  0,
+];
 
 /**
- * Thanh tiện ích đếm số lượng lớp & bộ lọc chọn ngày học (nằm trong khung 1200px cùng lưới thẻ lớp)
+ * Bộ lọc chọn ngày học nằm thẳng hàng & khớp chính xác chiều rộng với 1 thẻ lớp học phía dưới
  */
 export default function ScheduleFilterBar({
   activeCampaign,
   activeMonth,
   loading,
-  sessionCount,
   filterDate,
   onChangeFilterDate,
   defaultPickerValue,
@@ -15,51 +19,20 @@ export default function ScheduleFilterBar({
 }) {
   const screens = Grid.useBreakpoint();
 
-  if (!activeCampaign || loading) {
+  if (!activeCampaign || loading || !activeMonth) {
     return null;
   }
 
   return (
     <div
       style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        flexWrap: "wrap",
-        gap: 12,
         width: "100%",
         marginTop: 22,
         marginBottom: 22,
       }}
     >
-      <div
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          height: "var(--ctrl-h)",
-          background: "var(--white-pure)",
-          padding: "0 14px",
-          borderRadius: "var(--ctrl-radius)",
-          border: "1px solid rgba(17, 18, 23, 0.14)",
-        }}
-      >
-        <span
-          style={{
-            fontSize: 13.5,
-            fontWeight: 800,
-            color: "var(--ink-main)",
-          }}
-        >
-          {sessionCount}
-        </span>
-        <span style={{ fontSize: 13, color: "var(--ink-muted)" }}>
-          lớp học
-        </span>
-      </div>
-
-      {activeMonth && (
-        <div style={{ flex: screens.md ? "0 1 280px" : 1, minWidth: 200 }}>
+      <Row gutter={SESSION_GRID_GUTTER} justify="end">
+        <Col xs={24} sm={24} md={12} lg={8} xl={8}>
           <DatePicker
             key={activeMonth}
             placeholder="Tìm ngày học phù hợp"
@@ -76,8 +49,8 @@ export default function ScheduleFilterBar({
             classNames={{ popup: { root: "user-theme-datepicker-popup" } }}
             styles={{ popup: { root: { zIndex: 1100 } } }}
           />
-        </div>
-      )}
+        </Col>
+      </Row>
     </div>
   );
 }

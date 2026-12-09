@@ -271,7 +271,23 @@ export default function CustomerFeedbackPage() {
             </div>
           ) : (
             <div key={activeCourseId} className="user-reveal">
-              <Image.PreviewGroup>
+              <Image.PreviewGroup
+                classNames={{
+                  popup: {
+                    root: "user-feedback-preview-root",
+                    mask: "user-feedback-preview-mask",
+                  },
+                }}
+                styles={{
+                  popup: {
+                    mask: {
+                      backgroundColor: "rgba(17, 18, 23, 0.72)",
+                      backdropFilter: "blur(10px)",
+                      WebkitBackdropFilter: "blur(10px)",
+                    },
+                  },
+                }}
+              >
                 <div className="feedback-masonry-grid">
                   {visibleFeedbacks.map((fb, idx) => {
                     const hasTextMeta = Boolean(

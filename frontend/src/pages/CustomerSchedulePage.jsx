@@ -397,7 +397,6 @@ export default function CustomerSchedulePage() {
             activeCampaign={activeCampaign}
             activeMonth={activeMonth}
             loading={loading || switchingCourse}
-            sessionCount={displaySessions.length}
             filterDate={filterDate}
             onChangeFilterDate={setFilterDate}
             defaultPickerValue={defaultPickerValue}
