@@ -17,6 +17,7 @@ const campaignRoutes = require("./routes/campaignRoutes");
 const settingRoutes = require("./routes/settingRoutes");
 const studentRoutes = require("./routes/studentRoutes");
 const feedbackRoutes = require("./routes/feedbackRoutes");
+const makeupServiceRoutes = require("./routes/makeupServiceRoutes");
 
 // ─────────────────────────────────────────────
 // 2. Khởi tạo ứng dụng Express
@@ -54,6 +55,7 @@ app.use("/api/sessions", sessionRoutes);
 app.use("/api/settings", settingRoutes);
 app.use("/api/students", studentRoutes);
 app.use("/api/feedbacks", feedbackRoutes);
+app.use("/api/makeup-services", makeupServiceRoutes);
 
 // 404 handler cho các route không tồn tại
 app.use((req, res) => {

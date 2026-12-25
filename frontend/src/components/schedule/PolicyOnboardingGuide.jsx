@@ -96,47 +96,58 @@ const PolicyOnboardingGuide = memo(function PolicyOnboardingGuide({
     const rect = el.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
 
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    // Dùng clientWidth để khớp chính xác 100% với SVG fixed inset:0 (tránh lệch do thanh cuộn trên Web)
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const vh = document.documentElement.clientHeight || window.innerHeight;
     const isMobile = vw < 576;
+    const isTablet = vw >= 576 && vw < 768;
 
-    // Khung khoanh tròn ôm gọn chữ "Chính sách" (không lấy hết chiều cao 66px của header)
-    const textHeight = isMobile ? 28 : 32;
-    const padX = isMobile ? 12 : 16;
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
 
-    const ringW = Math.max(rect.width + padX * 2, isMobile ? 96 : 114);
-    const ringH = textHeight + (isMobile ? 14 : 16);
-    const ringLeft = clamp(centerX - ringW / 2, 6, vw - ringW - 6);
-    const ringTop = Math.max(centerY - ringH / 2, 4);
+    // Đo khoảng trống thực tế tới cạnh phải màn hình và tới mục kế bên ("Feedback")
+    // để vòng spotlight luôn căn giữa tuyệt đối chữ "Chính sách" và KHÔNG BAO GIỜ đè sang "Feedback"
+    const prevRect = el.previousElementSibling?.getBoundingClientRect?.();
+    const edgeMargin = isMobile ? 4 : 6;
+    const desiredPadX = isMobile ? 8 : isTablet ? 10 : 14;
+    const maxPadRight = Math.max(3, vw - edgeMargin - rect.right);
+    const maxPadLeft = prevRect
+      ? Math.max(3, rect.left - prevRect.right - 2)
+      : maxPadRight;
+    const safePadX = Math.max(3, Math.min(desiredPadX, maxPadLeft, maxPadRight));
+
+    const ringW = rect.width + safePadX * 2;
+    const ringH = isMobile ? 30 : isTablet ? 34 : 38;
+    const ringLeft = clamp(centerX - ringW / 2, edgeMargin, vw - ringW - edgeMargin);
+    const ringTop = clamp(centerY - ringH / 2, 4, vh - ringH - 4);
     const ringCx = ringLeft + ringW / 2;
     const ringCy = ringTop + ringH / 2;
     const ringBottom = ringTop + ringH;
 
-    // Kích thước và vị trí thẻ Callout (nằm gọn ngay dưới mục "Chính sách" trên cả Web & Mobile)
+    // Kích thước và vị trí thẻ Callout (căn giữa gọn trên Mobile, căn hài hòa dưới mục Chính sách trên Web)
     const cardW = isMobile ? Math.min(286, vw - 28) : 316;
-    const arrowGap = isMobile ? 54 : 64;
-    const cardTop = Math.min(ringBottom + arrowGap, vh - 185);
-    const idealCardLeft = ringCx - cardW * (isMobile ? 0.78 : 0.74);
+    const arrowGap = isMobile ? 48 : 58;
+    const cardTop = Math.min(ringBottom + arrowGap, vh - 190);
+    const idealCardLeft = isMobile ? (vw - cardW) / 2 : ringCx - cardW * 0.72;
     const cardLeft = clamp(idealCardLeft, 14, vw - cardW - 14);
 
-    // Mũi tên cong nối từ cạnh trên của thẻ Callout lên đáy vòng khoanh tròn
+    // Mũi tên cong nối từ cạnh trên của thẻ Callout lên chính giữa đáy vòng khoanh tròn
     const startX = clamp(
-      cardLeft + cardW * (isMobile ? 0.54 : 0.56),
+      cardLeft + cardW * (isMobile ? 0.56 : 0.62),
       cardLeft + 44,
       cardLeft + cardW - 44,
     );
     const startY = cardTop - 4;
-    const endX = clamp(ringCx - (isMobile ? 4 : 6), 16, vw - 16);
+    const endX = clamp(ringCx, 16, vw - 16);
     const endY = ringBottom + 6;
 
-    // Điểm điều khiển đường cong Bezier tạo độ uốn tự nhiên kiểu nét vẽ tay tinh tế
-    const midY = (startY + endY) / 2;
-    const cp1X = startX - (isMobile ? 10 : 14);
-    const cp1Y = startY - (startY - endY) * 0.45;
-    const cp2X = endX - (isMobile ? 16 : 22);
-    const cp2Y = midY - 6;
+    // Điểm điều khiển đường cong Bezier tạo độ uốn mềm mại và đầu mũi tên hướng thẳng vào tâm "Chính sách"
+    const dy = Math.max(24, startY - endY);
+    const dx = endX - startX;
+    const cp1X = startX + dx * 0.08;
+    const cp1Y = startY - dy * 0.58;
+    const cp2X = endX - clamp(dx * 0.22, -18, 18);
+    const cp2Y = endY + dy * 0.42;
 
     const arrowPath = `M ${startX.toFixed(1)} ${startY.toFixed(1)} C ${cp1X.toFixed(1)} ${cp1Y.toFixed(1)}, ${cp2X.toFixed(1)} ${cp2Y.toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`;
 
@@ -144,7 +155,7 @@ const PolicyOnboardingGuide = memo(function PolicyOnboardingGuide({
     const tangentX = endX - cp2X;
     const tangentY = endY - cp2Y;
     const angle = Math.atan2(tangentY, tangentX);
-    const headLen = isMobile ? 10 : 11.5;
+    const headLen = isMobile ? 9.5 : 11;
     const spread = 0.52;
 
     const leftWingX = endX - headLen * Math.cos(angle - spread);
@@ -185,9 +196,21 @@ const PolicyOnboardingGuide = memo(function PolicyOnboardingGuide({
     if (typeof ResizeObserver !== "undefined" && targetRef?.current) {
       observer = new ResizeObserver(handleUpdate);
       observer.observe(targetRef.current);
+      if (targetRef.current.parentElement) {
+        observer.observe(targetRef.current.parentElement);
+      }
+      observer.observe(document.documentElement);
+    }
+
+    let cancelled = false;
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) computeLayout();
+      });
     }
 
     return () => {
+      cancelled = true;
       window.removeEventListener("resize", handleUpdate);
       window.removeEventListener("scroll", handleUpdate);
       window.removeEventListener("orientationchange", handleUpdate);

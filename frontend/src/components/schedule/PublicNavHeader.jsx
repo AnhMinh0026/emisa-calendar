@@ -1,10 +1,10 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Grid } from "antd";
 import PolicyOnboardingGuide from "./PolicyOnboardingGuide";
 
 const NAV_ITEMS = [
   { key: "schedule", label: "Lịch học", path: "/" },
+  { key: "makeup-pricing", label: "Giá Makeup", path: "/makeup-pricing" },
   { key: "feedback", label: "Feedback", path: "/feedback" },
   { key: "policy", label: "Chính sách", path: "/policy" },
 ];
@@ -21,8 +21,6 @@ const PublicNavHeader = memo(function PublicNavHeader({
   isDarkHero = false,
 }) {
   const navigate = useNavigate();
-  const screens = Grid.useBreakpoint();
-  const isMobile = !screens.sm;
   const [isScrolled, setIsScrolled] = useState(false);
   const policyBtnRef = useRef(null);
 
@@ -61,7 +59,8 @@ const PublicNavHeader = memo(function PublicNavHeader({
   );
 
   const handleOpenPolicy = useCallback(() => {
-    handleNav(NAV_ITEMS[2]);
+    const policyItem = NAV_ITEMS.find((item) => item.key === "policy");
+    if (policyItem) handleNav(policyItem);
   }, [handleNav]);
 
   const handleBrandClick = () => {
@@ -90,19 +89,7 @@ const PublicNavHeader = memo(function PublicNavHeader({
       <header
         className={`user-navbar ${isScrolled ? "is-scrolled" : ""} ${isDarkHero ? "is-on-dark" : ""}`}
       >
-        <div
-          className="user-navbar-inner"
-          style={{
-            maxWidth: "var(--user-container, 1240px)",
-            margin: "0 auto",
-            height: "var(--user-nav-h, 74px)",
-            padding: isMobile ? "0 16px" : "0 24px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: isMobile ? 10 : 16,
-          }}
-        >
+        <div className="user-navbar-inner">
           {/* Left: EMISA Serif Brand Mark */}
           <button
             type="button"
@@ -110,26 +97,13 @@ const PublicNavHeader = memo(function PublicNavHeader({
             className="user-navbar-brand"
             aria-label="EMISA Trang chủ"
           >
-            <span
-              className="user-navbar-brand-title"
-              style={{
-                fontSize: isMobile ? 18.5 : 28,
-              }}
-            >
-              EMISA
-            </span>
+            <span className="user-navbar-brand-title">EMISA</span>
           </button>
 
-          {/* Right: Minimalist Editorial Navigation */}
+          {/* Right: Minimalist Editorial Navigation (tối ưu 1 dòng duy nhất trên cả Web & Mobile) */}
           <nav
             aria-label="Điều hướng khách hàng"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              height: "100%",
-              gap: isMobile ? 14 : 34,
-              flexShrink: 0,
-            }}
+            className="user-navbar-nav"
           >
             {NAV_ITEMS.map((item) => {
               const isActive = item.key === activeTab;
@@ -140,11 +114,6 @@ const PublicNavHeader = memo(function PublicNavHeader({
                   type="button"
                   onClick={() => handleNav(item)}
                   className={`user-navbar-tab ${isActive ? "is-active" : ""}`}
-                  style={{
-                    fontSize: isMobile ? 13 : 14.5,
-                    fontWeight: isActive ? 700 : 500,
-                    letterSpacing: "0.005em",
-                  }}
                 >
                   {item.label}
                   <span className="user-navbar-tab-line" aria-hidden="true" />

@@ -12,11 +12,13 @@ const MainLayout = lazy(() => import('./layouts/MainLayout'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const CustomerFeedbackPage = lazy(() => import('./pages/CustomerFeedbackPage'));
 const CustomerPolicyPage = lazy(() => import('./pages/CustomerPolicyPage'));
+const CustomerMakeupPricePage = lazy(() => import('./pages/CustomerMakeupPricePage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const CampaignPage = lazy(() => import('./pages/CampaignPage'));
 const SessionPage = lazy(() => import('./pages/SessionPage'));
 const StudentPage = lazy(() => import('./pages/StudentPage'));
 const FeedbackPage = lazy(() => import('./pages/FeedbackPage'));
+const MakeupPricingPage = lazy(() => import('./pages/MakeupPricingPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
 // Cấu hình dayjs dùng locale tiếng Việt toàn cục
@@ -40,6 +42,8 @@ export default function App() {
             {/* ── 1. Public Routes ── */}
             <Route path="/" element={<CustomerSchedulePage />} />
             <Route path="/schedule" element={<CustomerSchedulePage />} />
+            <Route path="/makeup-pricing" element={<CustomerMakeupPricePage />} />
+            <Route path="/gia-makeup" element={<CustomerMakeupPricePage />} />
             <Route path="/feedback" element={<CustomerFeedbackPage />} />
             <Route path="/feedbacks" element={<CustomerFeedbackPage />} />
             <Route path="/policy" element={<CustomerPolicyPage />} />
@@ -61,6 +65,7 @@ export default function App() {
               <Route path="sessions" element={<SessionPage />} />
               <Route path="students" element={<StudentPage />} />
               <Route path="feedbacks" element={<FeedbackPage />} />
+              <Route path="makeup-pricing" element={<MakeupPricingPage />} />
               <Route path="settings" element={<SettingsPage />} />
             </Route>
 

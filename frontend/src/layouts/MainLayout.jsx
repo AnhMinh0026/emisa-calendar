@@ -12,6 +12,7 @@ import {
   ExportOutlined,
   TeamOutlined,
   PictureOutlined,
+  TagsOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 
@@ -49,6 +50,11 @@ const menuItems = [
     key: '/admin/feedbacks',
     icon: <PictureOutlined />,
     label: 'Quản lý feedback',
+  },
+  {
+    key: '/admin/makeup-pricing',
+    icon: <TagsOutlined />,
+    label: 'Quản lý giá Makeup',
   },
   {
     key: '/admin/settings',

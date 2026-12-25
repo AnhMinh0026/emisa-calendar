@@ -16,6 +16,11 @@ const POLICY_SETTING_KEY = 'policy_pdf';
 const DEFAULTS = {
   contact_links: { facebook: '', zalo: '', address: '', mapUrl: '', mapEmbed: '' },
   policy_pdf: null,
+  makeup_pricing_meta: {
+    subtitle:
+      'Vui lòng trao đổi trước về layout makeup và kiểu tóc mong muốn để EMISA tư vấn gói dịch vụ phù hợp.',
+    footerNote: 'Cảm ơn bạn đã tin tưởng và lựa chọn EMISA. ♡',
+  },
 };
 
 /**

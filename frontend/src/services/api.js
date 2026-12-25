@@ -125,6 +125,8 @@ api.interceptors.response.use(
         invalidateCache(['/students', '/sessions']);
       } else if (url.includes('/feedbacks')) {
         invalidateCache(['/feedbacks']);
+      } else if (url.includes('/makeup-services')) {
+        invalidateCache(['/makeup-services']);
       } else if (url.includes('/settings')) {
         invalidateCache(['/settings']);
       }

@@ -106,6 +106,18 @@
   background: #FFFFFF;
 }
 
+.user-theme .user-navbar-inner {
+  max-width: var(--user-container, 1240px);
+  margin: 0 auto;
+  height: var(--user-nav-h, 74px);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 16px;
+}
+
 .user-theme .user-navbar-brand {
   border: none;
   background: transparent;
@@ -117,6 +129,8 @@
   gap: 2px;
   color: var(--ink-main);
   text-align: left;
+  flex-shrink: 0;
+  white-space: nowrap;
   transition: opacity 0.22s ease;
 }
 
@@ -126,11 +140,13 @@
 
 .user-theme .user-navbar-brand-title {
   font-family: var(--font-serif);
+  font-size: 28px;
   font-weight: 600;
   color: var(--ink-main);
   text-transform: uppercase;
   line-height: 0.92;
   letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
 .user-theme .user-navbar-brand-sub {
@@ -140,6 +156,16 @@
   text-transform: uppercase;
   line-height: 1;
   letter-spacing: 0.22em;
+}
+
+.user-theme .user-navbar-nav {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  height: 100%;
+  gap: 30px;
+  flex-shrink: 0;
+  min-width: 0;
 }
 
 .user-theme .user-navbar-tab {
@@ -152,14 +178,22 @@
   align-items: center;
   color: rgba(17, 18, 23, 0.68);
   font-family: var(--font-body);
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: color 0.22s ease;
 }
 
 .user-theme .user-navbar-tab:hover,
 .user-theme .user-navbar-tab.is-active {
   color: var(--ink-main);
+}
+
+.user-theme .user-navbar-tab.is-active {
+  font-weight: 700;
 }
 
 .user-theme .user-navbar-tab-line {
@@ -180,6 +214,74 @@
   left: 0;
   right: 0;
   opacity: 1;
+}
+
+/* Responsive Navbar: luôn giữ 4 mục trên 1 dòng duy nhất, không tách xuống hàng trên mọi màn hình */
+@media (max-width: 767px) {
+  .user-theme .user-navbar-inner {
+    padding: 0 16px;
+    gap: 12px;
+  }
+
+  .user-theme .user-navbar-brand-title {
+    font-size: 22px;
+  }
+
+  .user-theme .user-navbar-nav {
+    gap: 18px;
+  }
+
+  .user-theme .user-navbar-tab {
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 575px) {
+  .user-theme .user-navbar-inner {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .user-theme .user-navbar-brand-title {
+    font-size: 17px;
+    letter-spacing: 0.05em;
+  }
+
+  .user-theme .user-navbar-nav {
+    gap: 11px;
+  }
+
+  .user-theme .user-navbar-tab {
+    font-size: 12px;
+    letter-spacing: -0.01em;
+    padding: 0 1px;
+  }
+
+  .user-theme .user-navbar-tab-line {
+    bottom: 15px;
+  }
+}
+
+@media (max-width: 374px) {
+  .user-theme .user-navbar-inner {
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .user-theme .user-navbar-brand-title {
+    font-size: 15px;
+    letter-spacing: 0.04em;
+  }
+
+  .user-theme .user-navbar-nav {
+    gap: 7px;
+  }
+
+  .user-theme .user-navbar-tab {
+    font-size: 11px;
+    letter-spacing: -0.015em;
+    padding: 0;
+  }
 }
 
 /* ── Editorial Home Hero Banner (#DFE5EB -> #F4F6F8) ── */
@@ -1423,7 +1525,7 @@
   border-color: var(--ink-main);
   color: var(--ice-main);
   font-weight: 700;
-  box-shadow: 0 10px 22px -10px rgba(17, 18, 23, 0.45);
+  box-shadow: none;
 }
 
 .user-theme .feedback-masonry-grid {
@@ -2821,6 +2923,446 @@
   .user-theme .user-footer {
     margin-top: 40px !important;
     padding: 36px 24px 24px !important;
+  }
+}
+
+/* ── Makeup Service Pricing Editorial Sheet (Trang Giá Makeup) ── */
+.user-theme .user-makeup-wrap {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.user-theme .user-makeup-sheet {
+  position: relative;
+  background: var(--white-pure);
+  border: 1px solid rgba(17, 18, 23, 0.1);
+  border-radius: 20px;
+  padding: 46px 52px 42px;
+  box-shadow: 0 22px 48px -28px rgba(17, 18, 23, 0.16),
+    0 2px 10px -4px rgba(17, 18, 23, 0.04);
+}
+
+.user-theme .user-makeup-sheet-header {
+  text-align: center;
+  margin-bottom: 36px;
+}
+
+.user-theme .user-makeup-sheet-brand {
+  font-family: var(--font-serif);
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-main);
+  line-height: 1;
+}
+
+.user-theme .user-makeup-sheet-brand-sub {
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-top: 7px;
+}
+
+.user-theme .user-makeup-sheet-rule {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(17, 18, 23, 0.04) 0%,
+    rgba(17, 18, 23, 0.22) 50%,
+    rgba(17, 18, 23, 0.04) 100%
+  );
+  margin: 20px 0 22px;
+}
+
+.user-theme .user-makeup-sheet-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-main);
+  line-height: 1.2;
+}
+
+.user-theme .user-makeup-sheet-intro {
+  margin: 10px auto 0;
+  max-width: 560px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-style: italic;
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+
+.user-theme .user-makeup-section + .user-makeup-section {
+  margin-top: 38px;
+}
+
+.user-theme .user-makeup-section-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.user-theme .user-makeup-section-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-main);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.user-theme .user-makeup-section-line {
+  flex: 1;
+  height: 1px;
+  background: rgba(17, 18, 23, 0.16);
+}
+
+/* Numbered & List Items */
+.user-theme .user-makeup-items {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-theme .user-makeup-item {
+  padding: 13px 0;
+  border-bottom: 1px dashed rgba(17, 18, 23, 0.09);
+}
+
+.user-theme .user-makeup-item:first-child {
+  padding-top: 4px;
+}
+
+.user-theme .user-makeup-item:last-child {
+  border-bottom: none;
+  padding-bottom: 4px;
+}
+
+.user-theme .user-makeup-item-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.user-theme .user-makeup-item-name-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.user-theme .user-makeup-item-index {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink-main);
+  min-width: 18px;
+  flex-shrink: 0;
+}
+
+.user-theme .user-makeup-item-name {
+  font-family: var(--font-body);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink-main);
+  line-height: 1.4;
+}
+
+.user-theme .user-makeup-item.is-list .user-makeup-item-name {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.user-theme .user-makeup-item-price {
+  font-family: var(--font-body);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink-main);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.user-theme .user-makeup-item-desc {
+  margin-top: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.user-theme .user-makeup-item.is-numbered .user-makeup-item-desc {
+  padding-left: 26px;
+}
+
+.user-theme .user-makeup-item-desc-line {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-style: italic;
+  color: var(--ink-soft);
+  line-height: 1.58;
+}
+
+.user-theme .user-makeup-section-note {
+  margin: 14px 0 0;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--ink-muted);
+  line-height: 1.55;
+}
+
+/* Surcharge / Bullet Style */
+.user-theme .user-makeup-surcharge-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.user-theme .user-makeup-surcharge-item {
+  position: relative;
+  padding-left: 18px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+
+.user-theme .user-makeup-surcharge-item::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 9px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-main);
+}
+
+.user-theme .user-makeup-surcharge-name {
+  font-weight: 700;
+  color: var(--ink-main);
+}
+
+.user-theme .user-makeup-surcharge-price {
+  font-weight: 700;
+  color: var(--ink-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.user-theme .user-makeup-surcharge-desc {
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+/* Sheet Footer */
+.user-theme .user-makeup-sheet-footer {
+  margin-top: 40px;
+  text-align: center;
+}
+
+.user-theme .user-makeup-sheet-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.user-theme .user-makeup-sheet-footer-brand::before,
+.user-theme .user-makeup-sheet-footer-brand::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(17, 18, 23, 0.14);
+}
+
+.user-theme .user-makeup-sheet-thanks {
+  margin: 12px 0 0;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+/* Consultation CTA Strip below Pricing Sheet */
+.user-theme .user-makeup-cta-box {
+  margin-top: 22px;
+  background: var(--ink-main);
+  color: var(--ice-main);
+  border-radius: 16px;
+  padding: 22px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.user-theme .user-makeup-cta-title {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.user-theme .user-makeup-cta-sub {
+  font-size: 12.5px;
+  color: var(--ice-text-soft);
+  margin-top: 3px;
+}
+
+.user-theme .user-makeup-cta-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.user-theme .user-makeup-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.22s ease, opacity 0.22s ease, background-color 0.22s ease;
+}
+
+.user-theme .user-makeup-cta-btn.is-primary {
+  background: var(--ice-main);
+  color: var(--ink-main);
+}
+
+.user-theme .user-makeup-cta-btn.is-outline {
+  background: rgba(223, 229, 235, 0.1);
+  color: #FFFFFF;
+  border: 1px solid rgba(223, 229, 235, 0.28);
+}
+
+.user-theme .user-makeup-cta-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+@media (max-width: 767px) {
+  .user-theme .user-makeup-sheet {
+    padding: 32px 24px 30px;
+    border-radius: 16px;
+  }
+
+  .user-theme .user-makeup-section-title {
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 575px) {
+  .user-theme .user-makeup-sheet {
+    padding: 24px 16px 24px;
+    border-radius: 14px;
+  }
+
+  .user-theme .user-makeup-sheet-header {
+    margin-bottom: 24px;
+  }
+
+  .user-theme .user-makeup-sheet-brand {
+    font-size: 26px;
+  }
+
+  .user-theme .user-makeup-sheet-title {
+    font-size: 21px;
+  }
+
+  .user-theme .user-makeup-sheet-intro {
+    font-size: 12.5px;
+  }
+
+  .user-theme .user-makeup-section + .user-makeup-section {
+    margin-top: 28px;
+  }
+
+  .user-theme .user-makeup-section-head {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .user-theme .user-makeup-section-title {
+    font-size: 17px;
+    white-space: normal;
+  }
+
+  .user-theme .user-makeup-item {
+    padding: 11px 0;
+  }
+
+  .user-theme .user-makeup-item-row {
+    gap: 10px;
+  }
+
+  .user-theme .user-makeup-item-index {
+    font-size: 16px;
+    min-width: 15px;
+  }
+
+  .user-theme .user-makeup-item-name,
+  .user-theme .user-makeup-item.is-list .user-makeup-item-name {
+    font-size: 13.5px;
+  }
+
+  .user-theme .user-makeup-item-price {
+    font-size: 13.5px;
+  }
+
+  .user-theme .user-makeup-item.is-numbered .user-makeup-item-desc {
+    padding-left: 23px;
+  }
+
+  .user-theme .user-makeup-item-desc-line {
+    font-size: 12px;
+  }
+
+  .user-theme .user-makeup-surcharge-item {
+    font-size: 13px;
+  }
+
+  .user-theme .user-makeup-cta-box {
+    padding: 18px 16px;
+    border-radius: 14px;
+  }
+
+  .user-theme .user-makeup-cta-actions {
+    width: 100%;
+  }
+
+  .user-theme .user-makeup-cta-btn {
+    flex: 1;
   }
 }
 
