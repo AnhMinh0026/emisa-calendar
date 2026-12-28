@@ -196,7 +196,7 @@ export default function CustomerMakeupPricePage() {
             zIndex: 3,
             maxWidth: "var(--user-container, 1240px)",
             margin: "0 auto",
-            padding: isMobile ? "28px 14px 32px" : "44px 24px 40px",
+            padding: isMobile ? "24px 12px 30px" : "44px 24px 40px",
             minHeight: "48vh",
           }}
         >

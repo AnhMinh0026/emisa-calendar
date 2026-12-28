@@ -3065,12 +3065,14 @@
 }
 
 .user-theme .user-makeup-item-index {
-  font-family: var(--font-serif);
-  font-size: 19px;
+  font-family: var(--font-body);
+  font-size: 15.5px;
   font-weight: 700;
   color: var(--ink-main);
-  min-width: 18px;
+  min-width: 20px;
   flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
 }
 
 .user-theme .user-makeup-item-name {
@@ -3105,7 +3107,7 @@
 }
 
 .user-theme .user-makeup-item.is-numbered .user-makeup-item-desc {
-  padding-left: 26px;
+  padding-left: 28px;
 }
 
 .user-theme .user-makeup-item-desc-line {
@@ -3284,28 +3286,28 @@
 
 @media (max-width: 575px) {
   .user-theme .user-makeup-sheet {
-    padding: 24px 16px 24px;
+    padding: 22px 14px 22px;
     border-radius: 14px;
   }
 
   .user-theme .user-makeup-sheet-header {
-    margin-bottom: 24px;
+    margin-bottom: 22px;
   }
 
   .user-theme .user-makeup-sheet-brand {
-    font-size: 26px;
+    font-size: 24px;
   }
 
   .user-theme .user-makeup-sheet-title {
-    font-size: 21px;
+    font-size: 19px;
   }
 
   .user-theme .user-makeup-sheet-intro {
-    font-size: 12.5px;
+    font-size: 12px;
   }
 
   .user-theme .user-makeup-section + .user-makeup-section {
-    margin-top: 28px;
+    margin-top: 26px;
   }
 
   .user-theme .user-makeup-section-head {
@@ -3314,42 +3316,58 @@
   }
 
   .user-theme .user-makeup-section-title {
-    font-size: 17px;
+    font-size: 16px;
     white-space: normal;
   }
 
   .user-theme .user-makeup-item {
-    padding: 11px 0;
+    padding: 10px 0;
   }
 
   .user-theme .user-makeup-item-row {
-    gap: 10px;
+    gap: 12px;
+  }
+
+  .user-theme .user-makeup-item-name-wrap {
+    gap: 6px;
   }
 
   .user-theme .user-makeup-item-index {
-    font-size: 16px;
-    min-width: 15px;
+    font-size: 12.5px;
+    min-width: 16px;
   }
 
   .user-theme .user-makeup-item-name,
   .user-theme .user-makeup-item.is-list .user-makeup-item-name {
-    font-size: 13.5px;
+    font-size: 12.5px;
+    line-height: 1.45;
   }
 
   .user-theme .user-makeup-item-price {
-    font-size: 13.5px;
+    font-size: 12px;
+    letter-spacing: -0.02em;
   }
 
   .user-theme .user-makeup-item.is-numbered .user-makeup-item-desc {
-    padding-left: 23px;
+    padding-left: 22px;
   }
 
   .user-theme .user-makeup-item-desc-line {
-    font-size: 12px;
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+
+  .user-theme .user-makeup-section-note {
+    font-size: 11.5px;
   }
 
   .user-theme .user-makeup-surcharge-item {
-    font-size: 13px;
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+
+  .user-theme .user-makeup-surcharge-item::before {
+    top: 8px;
   }
 
   .user-theme .user-makeup-cta-box {
@@ -3363,6 +3381,44 @@
 
   .user-theme .user-makeup-cta-btn {
     flex: 1;
+  }
+}
+
+@media (max-width: 400px) {
+  .user-theme .user-makeup-sheet {
+    padding: 20px 12px 20px;
+  }
+
+  .user-theme .user-makeup-item-row {
+    gap: 10px;
+  }
+
+  .user-theme .user-makeup-item-index {
+    font-size: 11.5px;
+    min-width: 15px;
+  }
+
+  .user-theme .user-makeup-item-name,
+  .user-theme .user-makeup-item.is-list .user-makeup-item-name {
+    font-size: 11.5px;
+  }
+
+  .user-theme .user-makeup-item-price {
+    font-size: 11.5px;
+    letter-spacing: -0.025em;
+  }
+
+  .user-theme .user-makeup-item.is-numbered .user-makeup-item-desc {
+    padding-left: 21px;
+  }
+
+  .user-theme .user-makeup-item-desc-line,
+  .user-theme .user-makeup-section-note {
+    font-size: 11px;
+  }
+
+  .user-theme .user-makeup-surcharge-item {
+    font-size: 12px;
   }
 }
 
