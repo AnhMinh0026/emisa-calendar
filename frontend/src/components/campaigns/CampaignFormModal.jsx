@@ -31,6 +31,7 @@ import dayjs from 'dayjs';
 import api from '../../services/api';
 import { moneyFormatter, moneyParser } from '../../utils/formatters';
 import ResponsiveModal from '../common/ResponsiveModal';
+import CampaignDetailImagesUploader from './CampaignDetailImagesUploader';
 
 const { Text } = Typography;
 
@@ -477,7 +478,9 @@ export default function CampaignFormModal({
   const fileInputRef = useRef(null);
 
   const thumbnailUrl = Form.useWatch('thumbnailUrl', form) ?? '';
+  const detailImages = Form.useWatch('detailImages', form) ?? [];
   const [uploadingImg, setUploadingImg] = useState(false);
+  const [uploadingDetailImg, setUploadingDetailImg] = useState(false);
 
   // Đồng bộ & xóa sạch state cũ mỗi khi mở modal hoặc chuyển đổi giữa Thêm mới / Chỉnh sửa
   useEffect(() => {
@@ -493,6 +496,8 @@ export default function CampaignFormModal({
         months: editTarget.months ?? [],
         thumbnailUrl: editTarget.thumbnailUrl ?? '',
         thumbnailPublicId: editTarget.thumbnailPublicId ?? '',
+        detailImages: Array.isArray(editTarget.detailImages) ? editTarget.detailImages : [],
+        isDetailVisible: !editTarget.isDetailHidden,
       });
     } else {
       form.resetFields();
@@ -506,6 +511,8 @@ export default function CampaignFormModal({
         months: [],
         thumbnailUrl: '',
         thumbnailPublicId: '',
+        detailImages: [],
+        isDetailVisible: true,
       });
     }
   }, [open, editTarget, form]);
@@ -566,7 +573,7 @@ export default function CampaignFormModal({
   };
 
   const handleOk = async () => {
-    if (uploadingImg) {
+    if (uploadingImg || uploadingDetailImg) {
       message.info('Đang tải ảnh lên, vui lòng đợi giây lát...');
       return;
     }
@@ -585,6 +592,8 @@ export default function CampaignFormModal({
         months: values.months,
         thumbnailUrl: values.thumbnailUrl?.trim() ?? '',
         thumbnailPublicId: values.thumbnailPublicId?.trim() ?? '',
+        detailImages: Array.isArray(values.detailImages) ? values.detailImages : [],
+        isDetailHidden: values.isDetailVisible === false,
       });
     } catch {
       // Lỗi validate trên form
@@ -598,7 +607,7 @@ export default function CampaignFormModal({
       onClose={handleClose}
       onSubmit={handleOk}
       submitText={editTarget ? 'Lưu thay đổi' : 'Tạo mới'}
-      submitting={submitting || uploadingImg}
+      submitting={submitting || uploadingImg || uploadingDetailImg}
       submitButtonId="drawer-btn-submit-campaign"
       width={1040}
     >
@@ -611,6 +620,9 @@ export default function CampaignFormModal({
           <Input />
         </Form.Item>
         <Form.Item name="thumbnailPublicId" hidden>
+          <Input />
+        </Form.Item>
+        <Form.Item name="detailImages" hidden>
           <Input />
         </Form.Item>
 
@@ -896,11 +908,11 @@ export default function CampaignFormModal({
             </div>
           </Col>
 
-          {/* ── Cột phải (Web): Bộ chọn Các tháng của khóa học ── */}
+          {/* ── Cột phải (Web): Bộ chọn Các tháng & Ảnh thông tin chi tiết khóa học ── */}
           <Col xs={24} md={11}>
             <Form.Item
               name="months"
-              style={{ marginBottom: 4 }}
+              style={{ marginBottom: 16 }}
               label={screens.md ? 'Các tháng của khóa học' : undefined}
               extra={
                 screens.md
@@ -921,6 +933,36 @@ export default function CampaignFormModal({
               ) : (
                 <MobileCampaignMonthSelect key={editTarget?._id ?? 'create'} />
               )}
+            </Form.Item>
+
+            <Form.Item
+              label={
+                <Flex
+                  justify="space-between"
+                  align="center"
+                  gap={12}
+                  style={{ width: '100%' }}
+                >
+                  <span>Ảnh thông tin chi tiết khóa học (PNG, JPG)</span>
+                  <Form.Item name="isDetailVisible" valuePropName="checked" noStyle>
+                    <Switch
+                      size="small"
+                      checkedChildren="Hiện"
+                      unCheckedChildren="Ẩn"
+                      id="switch-campaign-detail-visible"
+                    />
+                  </Form.Item>
+                </Flex>
+              }
+              style={{ marginBottom: 4 }}
+              extra="Nếu tắt công tắc hoặc không có ảnh nào, nút 'Chi tiết khóa' sẽ tự động ẩn ngoài trang khách."
+            >
+              <CampaignDetailImagesUploader
+                compact
+                value={detailImages}
+                onChange={(next) => form.setFieldValue('detailImages', next)}
+                onUploadingChange={setUploadingDetailImg}
+              />
             </Form.Item>
           </Col>
         </Row>

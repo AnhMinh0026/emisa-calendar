@@ -6,6 +6,7 @@ import {
   useCallback,
   useRef,
 } from "react";
+import { useLocation } from "react-router-dom";
 import { Row, Col, Typography, Flex, Spin, Grid, ConfigProvider, Input } from "antd";
 import { CalendarOutlined, SearchOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
@@ -37,6 +38,7 @@ const USER_ANTD_THEME = {
 };
 
 export default function CustomerSchedulePage() {
+  const location = useLocation();
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.sm;
 
@@ -56,8 +58,10 @@ export default function CustomerSchedulePage() {
       !api.getCached("/campaigns?isPublic=true"),
   );
 
-  // Khi mới vào web: selectedCampaignId = null để hiển thị sẵn danh sách khóa học kèm thumbnail
-  const [selectedCampaignId, setSelectedCampaignId] = useState(null);
+  // Khi mới vào web: selectedCampaignId = null (hoặc nhận từ trang Chi tiết khóa nếu bấm "Xem lịch học")
+  const [selectedCampaignId, setSelectedCampaignId] = useState(
+    () => location.state?.selectedCampaignId ?? null,
+  );
   const [courseSearch, setCourseSearch] = useState("");
   const [selectedMonth, setSelectedMonth] = useState(null);
   const [filterDate, setFilterDate] = useState(null);

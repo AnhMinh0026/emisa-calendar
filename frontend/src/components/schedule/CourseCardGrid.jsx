@@ -1,10 +1,12 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { Row, Col, Typography, Grid } from "antd";
 import {
   CalendarOutlined,
   FireFilled,
   ArrowRightOutlined,
   SearchOutlined,
+  FileImageOutlined,
 } from "@ant-design/icons";
 import { fmtMoney } from "../../utils/formatters";
 import TiltCard from "./TiltCard";
@@ -110,11 +112,16 @@ const CourseCard = memo(function CourseCard({
   campaign,
   monthKeys,
   onSelect,
+  onOpenDetail,
   isMobile,
   index,
 }) {
   const monthInfo = formatMonthSummary(monthKeys);
   const hasThumbnail = Boolean(campaign.thumbnailUrl?.trim());
+  const hasVisibleDetail =
+    !campaign.isDetailHidden &&
+    Array.isArray(campaign.detailImages) &&
+    campaign.detailImages.some((img) => Boolean(img?.url?.trim()));
 
   const specs = [
     campaign.price != null
@@ -354,113 +361,183 @@ const CourseCard = memo(function CourseCard({
                 )}
               </div>
 
-              {/* Footer: Lịch khai giảng & Nút Xem lịch (Pill CTA) */}
+              {/* Footer 2 hàng tách biệt:
+                  - Hàng 1: Khai giảng & các tháng
+                  - Hàng 2: Nút "Chi tiết khóa" kế bên nút "Xem lịch" */}
               <div
                 style={{
                   marginTop: isMobile ? 16 : 18,
                   paddingTop: isMobile ? 12 : 14,
                   borderTop: "1px solid rgba(17, 18, 23, 0.08)",
                   display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 12,
+                  flexDirection: "column",
+                  gap: isMobile ? 11 : 12,
                 }}
               >
+                {/* Hàng 1 riêng: Khai giảng + Tháng */}
                 <div
-                  style={{ minWidth: 0, flex: 1 }}
+                  style={{
+                    display: "flex",
+                    alignItems: "baseline",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    minWidth: 0,
+                  }}
                   title={monthInfo?.fullTooltip || undefined}
                 >
-                  <div
+                  <span
                     style={{
-                      fontSize: 11,
+                      fontSize: 11.5,
                       fontWeight: 500,
-                      color: "rgba(17, 18, 23, 0.55)",
-                      lineHeight: 1.2,
-                      marginBottom: 3,
+                      color: "rgba(17, 18, 23, 0.56)",
+                      lineHeight: 1.25,
+                      flexShrink: 0,
                     }}
                   >
                     Khai giảng
-                  </div>
+                  </span>
 
-                  {!monthInfo ? (
-                    <div
-                      style={{
-                        fontSize: isMobile ? 12.5 : 13,
-                        color: "rgba(17, 18, 23, 0.62)",
-                        fontWeight: 500,
-                        lineHeight: 1.3,
-                      }}
-                    >
-                      Đang cập nhật lịch
-                    </div>
-                  ) : monthInfo.mode === "range" ? (
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 4,
-                        fontSize: isMobile ? 12.5 : 13,
-                        lineHeight: 1.3,
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      <span style={{ color: "#111217", fontWeight: 700 }}>
-                        Tháng{" "}
-                        {monthInfo.sameYear
-                          ? `${monthInfo.first.mm} – ${monthInfo.last.mm}`
-                          : `${monthInfo.first.raw} – ${monthInfo.last.raw}`}
-                      </span>
-                      {monthInfo.sameYear && monthInfo.year && (
+                  <div style={{ minWidth: 0, textAlign: "right" }}>
+                    {!monthInfo ? (
+                      <div
+                        style={{
+                          fontSize: isMobile ? 12.5 : 13,
+                          color: "rgba(17, 18, 23, 0.62)",
+                          fontWeight: 500,
+                          lineHeight: 1.3,
+                        }}
+                      >
+                        Đang cập nhật lịch
+                      </div>
+                    ) : monthInfo.mode === "range" ? (
+                      <div
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                          fontSize: isMobile ? 12.5 : 13,
+                          lineHeight: 1.3,
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          maxWidth: "100%",
+                        }}
+                      >
+                        <span style={{ color: "#111217", fontWeight: 700 }}>
+                          Tháng{" "}
+                          {monthInfo.sameYear
+                            ? `${monthInfo.first.mm} – ${monthInfo.last.mm}`
+                            : `${monthInfo.first.raw} – ${monthInfo.last.raw}`}
+                        </span>
+                        {monthInfo.sameYear && monthInfo.year && (
+                          <span
+                            style={{
+                              color: "rgba(17, 18, 23, 0.55)",
+                              fontWeight: 500,
+                              fontSize: 12,
+                            }}
+                          >
+                            /{monthInfo.year}
+                          </span>
+                        )}
+                      </div>
+                    ) : monthInfo.mode === "truncated" ? (
+                      <div
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 5,
+                          fontSize: isMobile ? 12.5 : 13,
+                          lineHeight: 1.3,
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          maxWidth: "100%",
+                        }}
+                      >
                         <span
                           style={{
-                            color: "rgba(17, 18, 23, 0.55)",
-                            fontWeight: 500,
-                            fontSize: 12,
+                            color: "#111217",
+                            fontWeight: 700,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
                           }}
                         >
-                          /{monthInfo.year}
+                          Tháng{" "}
+                          {monthInfo.visibleItems.map((item, idx) => (
+                            <span key={item.raw}>
+                              {monthInfo.sameYear ? item.mm : item.raw}
+                              {idx < monthInfo.visibleItems.length - 1 && (
+                                <span
+                                  style={{
+                                    color: "rgba(17, 18, 23, 0.36)",
+                                    fontWeight: 400,
+                                    margin: "0 4px",
+                                  }}
+                                >
+                                  ·
+                                </span>
+                              )}
+                            </span>
+                          ))}
+                          {monthInfo.sameYear && monthInfo.year && (
+                            <span
+                              style={{
+                                color: "rgba(17, 18, 23, 0.55)",
+                                fontWeight: 500,
+                                marginLeft: 3,
+                                fontSize: 12,
+                              }}
+                            >
+                              /{monthInfo.year}
+                            </span>
+                          )}
                         </span>
-                      )}
-                    </div>
-                  ) : monthInfo.mode === "truncated" ? (
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 5,
-                        fontSize: isMobile ? 12.5 : 13,
-                        lineHeight: 1.3,
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                      }}
-                    >
-                      <span
+                        <span
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: 700,
+                            color: "#111217",
+                            background: "#DFE5EB",
+                            padding: "1px 7px",
+                            borderRadius: 999,
+                            flexShrink: 0,
+                          }}
+                        >
+                          +{monthInfo.extraCount}
+                        </span>
+                      </div>
+                    ) : (
+                      <div
                         style={{
-                          color: "#111217",
-                          fontWeight: 700,
+                          fontSize: isMobile ? 12.5 : 13,
+                          lineHeight: 1.3,
+                          whiteSpace: "nowrap",
                           overflow: "hidden",
                           textOverflow: "ellipsis",
                         }}
                       >
-                        Tháng{" "}
-                        {monthInfo.visibleItems.map((item, idx) => (
-                          <span key={item.raw}>
-                            {monthInfo.sameYear ? item.mm : item.raw}
-                            {idx < monthInfo.visibleItems.length - 1 && (
-                              <span
-                                style={{
-                                  color: "rgba(17, 18, 23, 0.36)",
-                                  fontWeight: 400,
-                                  margin: "0 4px",
-                                }}
-                              >
-                                ·
-                              </span>
-                            )}
-                          </span>
-                        ))}
+                        <span style={{ color: "#111217", fontWeight: 700 }}>
+                          Tháng{" "}
+                          {monthInfo.items.map((item, idx) => (
+                            <span key={item.raw}>
+                              {item.mm}
+                              {!monthInfo.sameYear && item.yyyy
+                                ? `/${item.yyyy}`
+                                : ""}
+                              {idx < monthInfo.items.length - 1 && (
+                                <span
+                                  style={{
+                                    color: "rgba(17, 18, 23, 0.36)",
+                                    fontWeight: 400,
+                                    margin: "0 4px",
+                                  }}
+                                >
+                                  ·
+                                </span>
+                              )}
+                            </span>
+                          ))}
+                        </span>
                         {monthInfo.sameYear && monthInfo.year && (
                           <span
                             style={{
@@ -473,86 +550,44 @@ const CourseCard = memo(function CourseCard({
                             /{monthInfo.year}
                           </span>
                         )}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: 10.5,
-                          fontWeight: 700,
-                          color: "#111217",
-                          background: "#DFE5EB",
-                          padding: "1px 7px",
-                          borderRadius: 999,
-                          flexShrink: 0,
-                        }}
-                      >
-                        +{monthInfo.extraCount}
-                      </span>
-                    </div>
-                  ) : (
-                    <div
-                      style={{
-                        fontSize: isMobile ? 12.5 : 13,
-                        lineHeight: 1.3,
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      <span style={{ color: "#111217", fontWeight: 700 }}>
-                        Tháng{" "}
-                        {monthInfo.items.map((item, idx) => (
-                          <span key={item.raw}>
-                            {item.mm}
-                            {!monthInfo.sameYear && item.yyyy
-                              ? `/${item.yyyy}`
-                              : ""}
-                            {idx < monthInfo.items.length - 1 && (
-                              <span
-                                style={{
-                                  color: "rgba(17, 18, 23, 0.36)",
-                                  fontWeight: 400,
-                                  margin: "0 4px",
-                                }}
-                              >
-                                ·
-                              </span>
-                            )}
-                          </span>
-                        ))}
-                      </span>
-                      {monthInfo.sameYear && monthInfo.year && (
-                        <span
-                          style={{
-                            color: "rgba(17, 18, 23, 0.55)",
-                            fontWeight: 500,
-                            marginLeft: 3,
-                            fontSize: 12,
-                          }}
-                        >
-                          /{monthInfo.year}
-                        </span>
-                      )}
-                    </div>
-                  )}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                {/* Nút Xem lịch dạng pill nền #111217, chữ #DFE5EB */}
-                <MagneticButton
-                  className="user-cta-btn"
-                  onClick={() => onSelect(campaign._id)}
-                  strength={0.22}
-                  maxOffset={5}
-                  style={{
-                    flexShrink: 0,
-                    padding: isMobile ? "0 14px" : "0 16px",
-                    fontSize: isMobile ? 12.5 : 13,
-                  }}
+                {/* Hàng 2 riêng: Nút Chi tiết khóa (ẩn nếu admin ẩn hoặc chưa có ảnh) kế bên nút Xem lịch */}
+                <div
+                  className={`user-course-card-actions ${hasVisibleDetail ? "" : "is-single"}`}
                 >
-                  <span>Xem lịch</span>
-                  <span className="user-cta-btn-arrow" aria-hidden="true">
-                    <ArrowRightOutlined />
-                  </span>
-                </MagneticButton>
+                  {hasVisibleDetail && (
+                    <button
+                      type="button"
+                      className="user-cta-btn-secondary"
+                      onClick={() => onOpenDetail(campaign._id)}
+                      id={`btn-course-detail-${campaign._id}`}
+                    >
+                      <FileImageOutlined style={{ fontSize: 13 }} />
+                      <span>Chi tiết khóa</span>
+                    </button>
+                  )}
+
+                  <MagneticButton
+                    className="user-cta-btn"
+                    onClick={() => onSelect(campaign._id)}
+                    strength={0.22}
+                    maxOffset={5}
+                    style={{
+                      width: "100%",
+                      padding: isMobile ? "0 12px" : "0 14px",
+                      fontSize: isMobile ? 12.5 : 13,
+                    }}
+                  >
+                    <span>Xem lịch</span>
+                    <span className="user-cta-btn-arrow" aria-hidden="true">
+                      <ArrowRightOutlined />
+                    </span>
+                  </MagneticButton>
+                </div>
               </div>
             </div>
           </div>
@@ -571,8 +606,17 @@ const CourseCardGrid = memo(function CourseCardGrid({
   searchQuery = "",
   onSelectCampaign,
 }) {
+  const navigate = useNavigate();
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.sm;
+
+  const handleOpenDetail = useCallback(
+    (campaignId) => {
+      if (!campaignId) return;
+      navigate(`/course/${campaignId}/detail`);
+    },
+    [navigate],
+  );
 
   const filteredCampaigns = useMemo(() => {
     if (!campaignList) return [];
@@ -691,6 +735,7 @@ const CourseCardGrid = memo(function CourseCardGrid({
                 campaign={campaign}
                 monthKeys={monthKeys}
                 onSelect={onSelectCampaign}
+                onOpenDetail={handleOpenDetail}
                 isMobile={isMobile}
                 index={index}
               />

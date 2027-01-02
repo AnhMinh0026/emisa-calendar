@@ -1137,6 +1137,370 @@
   transform: translateX(4px);
 }
 
+/* Hàng 2 nút hành động trên thẻ Khóa học: Chi tiết khóa | Xem lịch */
+.user-theme .user-course-card-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.user-theme .user-course-card-actions.is-single {
+  grid-template-columns: 1fr;
+}
+
+.user-theme .user-cta-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: var(--ctrl-h);
+  padding: 0 12px;
+  border-radius: var(--ctrl-radius);
+  border: 1px solid rgba(17, 18, 23, 0.18);
+  background: var(--white-pure);
+  color: var(--ink-main);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    transform 0.2s ease;
+}
+
+.user-theme .user-cta-btn-secondary:hover {
+  background: var(--ice-surface);
+  border-color: var(--ink-main);
+  color: var(--ink-main);
+}
+
+.user-theme .user-cta-btn-secondary:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 575px) {
+  .user-theme .user-course-card-actions {
+    gap: 8px;
+  }
+
+  .user-theme .user-cta-btn-secondary {
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+}
+
+/* Trang riêng: Chi tiết khóa học (/course/:id/detail) */
+.user-theme .user-course-detail-shell {
+  max-width: 998px;
+  margin: 0 auto;
+}
+
+.user-theme .user-course-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 650px) 320px;
+  justify-content: space-between;
+  gap: 28px;
+  align-items: start;
+}
+
+.user-theme .user-course-detail-main {
+  min-width: 0;
+}
+
+.user-theme .user-course-detail-aside {
+  position: sticky;
+  top: calc(var(--user-nav-h, 74px) + 24px);
+}
+
+.user-theme .user-course-detail-cta-card {
+  background: var(--ink-main);
+  color: var(--ice-main);
+  border: 1px solid rgba(223, 229, 235, 0.14);
+  border-radius: 18px;
+  padding: 26px 24px 24px;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+  box-shadow: 0 22px 44px -22px rgba(17, 18, 23, 0.42);
+}
+
+.user-theme .user-course-detail-cta-eyebrow {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ice-text-muted);
+  margin-bottom: 10px;
+}
+
+.user-theme .user-course-detail-cta-title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: #FFFFFF;
+}
+
+.user-theme .user-course-detail-cta-sub {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ice-text-soft);
+}
+
+.user-theme .user-course-detail-cta-specs {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(223, 229, 235, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.user-theme .user-course-detail-cta-spec-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.user-theme .user-course-detail-cta-spec-label {
+  color: var(--ice-text-muted);
+  font-weight: 500;
+}
+
+.user-theme .user-course-detail-cta-spec-value {
+  color: #FFFFFF;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.user-theme .user-course-detail-cta-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.user-theme .user-course-detail-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  border-radius: 10px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.user-theme .user-course-detail-cta-btn.is-primary {
+  height: 42px;
+  background: var(--ice-main);
+  color: var(--ink-main);
+  border: none;
+}
+
+.user-theme .user-course-detail-cta-btn.is-outline {
+  height: 40px;
+  background: rgba(223, 229, 235, 0.09);
+  color: #FFFFFF;
+  border: 1px solid rgba(223, 229, 235, 0.26);
+}
+
+.user-theme .user-course-detail-cta-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+
+/* Khối đầu trang Mobile/Tablet (< 992px): tận dụng thay Banner để chứa tiêu đề, thông số & nút Xem lịch */
+.user-theme .user-course-detail-mobile-hero {
+  background: var(--ink-main);
+  color: var(--ice-main);
+  border: 1px solid rgba(223, 229, 235, 0.14);
+  border-radius: 16px;
+  padding: 16px 16px 18px;
+  margin-bottom: 16px;
+  box-shadow: 0 18px 36px -22px rgba(17, 18, 23, 0.42);
+}
+
+.user-theme .user-course-detail-mobile-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.user-theme .user-course-detail-mobile-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(223, 229, 235, 0.24);
+  background: rgba(223, 229, 235, 0.08);
+  color: var(--ice-main);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.user-theme .user-course-detail-mobile-hero-title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+}
+
+.user-theme .user-course-detail-mobile-hero-desc {
+  margin: 7px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ice-text-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.user-theme .user-course-detail-mobile-specs {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(223, 229, 235, 0.07);
+  border: 1px solid rgba(223, 229, 235, 0.12);
+}
+
+.user-theme .user-course-detail-mobile-spec-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.user-theme .user-course-detail-mobile-spec-label {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ice-text-muted);
+  line-height: 1.2;
+}
+
+.user-theme .user-course-detail-mobile-spec-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-theme .user-course-detail-hint {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.user-theme .user-course-detail-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.user-theme .user-course-detail-poster {
+  margin: 0;
+  background: var(--white-pure);
+  border: 1px solid rgba(17, 18, 23, 0.09);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 20px 44px -26px rgba(17, 18, 23, 0.18),
+    0 2px 10px -4px rgba(17, 18, 23, 0.05);
+}
+
+.user-theme .user-course-detail-empty {
+  background: var(--white-pure);
+  border: 1px solid rgba(17, 18, 23, 0.09);
+  border-radius: 18px;
+  box-shadow: 0 16px 36px -24px rgba(17, 18, 23, 0.12);
+}
+
+@media (max-width: 991px) {
+  .user-theme .user-course-detail-shell {
+    max-width: 650px;
+  }
+
+  .user-theme .user-course-detail-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .user-theme .user-course-detail-aside {
+    display: none;
+  }
+
+  .user-theme .user-course-detail-hint {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 575px) {
+  .user-theme .user-course-detail-mobile-hero {
+    border-radius: 14px;
+    padding: 14px 14px 16px;
+    margin-bottom: 14px;
+  }
+
+  .user-theme .user-course-detail-mobile-hero-title {
+    font-size: 16.5px;
+  }
+
+  .user-theme .user-course-detail-mobile-spec-value {
+    font-size: 12.5px;
+  }
+
+  .user-theme .user-course-detail-hint {
+    font-size: 11.5px;
+    margin-bottom: 10px;
+  }
+
+  .user-theme .user-course-detail-gallery {
+    gap: 12px;
+  }
+
+  .user-theme .user-course-detail-poster {
+    border-radius: 12px;
+  }
+}
+
 /* ── Full-Bleed Blurred Course Detail Banner (Nền ảnh khóa học mờ đậm + phủ Đen than #111217) ── */
 .user-theme .user-course-banner {
   position: relative;
@@ -3253,6 +3617,7 @@
   font-family: var(--font-body);
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
   transition: transform 0.22s ease, opacity 0.22s ease, background-color 0.22s ease;
 }
@@ -3371,22 +3736,40 @@
   }
 
   .user-theme .user-makeup-cta-box {
-    padding: 18px 16px;
+    padding: 16px 14px;
     border-radius: 14px;
   }
 
   .user-theme .user-makeup-cta-actions {
     width: 100%;
+    flex-wrap: nowrap;
+    gap: 8px;
   }
 
   .user-theme .user-makeup-cta-btn {
     flex: 1;
+    min-width: 0;
+    height: 38px;
+    padding: 0 10px;
+    gap: 5px;
+    font-size: 12px;
   }
 }
 
 @media (max-width: 400px) {
   .user-theme .user-makeup-sheet {
     padding: 20px 12px 20px;
+  }
+
+  .user-theme .user-makeup-cta-box {
+    padding: 15px 12px;
+  }
+
+  .user-theme .user-makeup-cta-btn {
+    height: 36px;
+    padding: 0 8px;
+    gap: 5px;
+    font-size: 11.5px;
   }
 
   .user-theme .user-makeup-item-row {

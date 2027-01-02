@@ -6,7 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const multer = require('multer');
 
-const MAX_IMAGE_FILE_SIZE_BYTES = 8 * 1024 * 1024; // 8MB
+const MAX_IMAGE_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
 const MAX_PDF_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
 
 /**
@@ -77,7 +77,7 @@ const createImageUploadMiddleware = (fieldName) => (req, res, next) => {
       }
       const msg =
         err.code === 'LIMIT_FILE_SIZE'
-          ? 'Kích thước ảnh tối đa là 8MB. Vui lòng chọn ảnh nhẹ hơn.'
+          ? 'Kích thước ảnh tối đa là 10MB. Vui lòng chọn ảnh nhẹ hơn.'
           : err.message || 'Lỗi khi tải file ảnh.';
       return res.status(400).json({ success: false, message: msg });
     }

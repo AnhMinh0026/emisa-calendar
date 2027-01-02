@@ -18,6 +18,7 @@ import {
   DeleteOutlined,
   PictureOutlined,
   FireFilled,
+  FileImageOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import api from "../services/api";
@@ -27,6 +28,7 @@ import useDebounce from "../hooks/useDebounce";
 import PageHeader from "../components/common/PageHeader";
 import FilterToolbar from "../components/common/FilterToolbar";
 import CampaignFormModal from "../components/campaigns/CampaignFormModal";
+import CampaignDetailImagesModal from "../components/campaigns/CampaignDetailImagesModal";
 import CampaignMobileList from "../components/campaigns/CampaignMobileList";
 
 const { Text } = Typography;
@@ -93,6 +95,8 @@ export default function CampaignPage() {
   const [submitting, setSubmitting] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
+  const [detailModalTarget, setDetailModalTarget] = useState(null);
+  const [savingDetailImages, setSavingDetailImages] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
 
   // ── State Filter ───────────────────────────────────────────────────────────
@@ -185,6 +189,68 @@ export default function CampaignPage() {
     setModalOpen(false);
     setEditTarget(null);
   }, []);
+
+  const openDetailImagesModal = useCallback((record) => {
+    setDetailModalTarget(record);
+  }, []);
+
+  const closeDetailImagesModal = useCallback(() => {
+    setDetailModalTarget(null);
+  }, []);
+
+  const handleSaveDetailImages = useCallback(
+    async (campaign, payload) => {
+      if (!campaign?._id) return;
+      setSavingDetailImages(true);
+      try {
+        const { data } = await api.put(`/campaigns/${campaign._id}`, {
+          detailImages: payload.detailImages,
+          isDetailHidden: Boolean(payload.isDetailHidden),
+        });
+        message.success(`Đã cập nhật thông tin chi tiết cho "${campaign.title}".`);
+        if (data?.data) {
+          setCampaigns((prev) =>
+            prev.map((c) => (c._id === campaign._id ? data.data : c)),
+          );
+        } else {
+          fetchCampaigns(true);
+        }
+        closeDetailImagesModal();
+      } catch (err) {
+        message.error(err.message || "Không thể lưu ảnh chi tiết khóa học.");
+      } finally {
+        setSavingDetailImages(false);
+      }
+    },
+    [message, fetchCampaigns, closeDetailImagesModal],
+  );
+
+  const handleToggleDetailHidden = useCallback(
+    async (record) => {
+      const nextHidden = !record.isDetailHidden;
+      setTogglingId(record._id);
+      try {
+        await api.put(`/campaigns/${record._id}`, {
+          isDetailHidden: nextHidden,
+        });
+        message.success(
+          nextHidden
+            ? `Đã ẩn nút & ảnh chi tiết của "${record.title}".`
+            : `Đã hiển thị nút & ảnh chi tiết của "${record.title}".`,
+        );
+        setCampaigns((prev) =>
+          prev.map((c) =>
+            c._id === record._id ? { ...c, isDetailHidden: nextHidden } : c,
+          ),
+        );
+      } catch (err) {
+        message.error(err.message || "Không thể cập nhật trạng thái ảnh chi tiết.");
+      } finally {
+        setTogglingId(null);
+      }
+    },
+    [message],
+  );
 
   const handleSubmit = async (payload) => {
     setSubmitting(true);
@@ -440,6 +506,68 @@ export default function CampaignPage() {
           ),
       },
       {
+        title: "Ảnh chi tiết",
+        key: "detailImages",
+        width: 175,
+        align: "center",
+        render: (_, record) => {
+          const count = Array.isArray(record.detailImages)
+            ? record.detailImages.length
+            : 0;
+          const isDetailVisible = !record.isDetailHidden;
+          return (
+            <Space size={6}>
+              <Tooltip
+                title={
+                  count > 0
+                    ? `Đang có ${count} ảnh chi tiết (Bấm để xem/sửa/xóa)`
+                    : "Chưa có ảnh chi tiết (Bấm để tải lên PNG/JPG)"
+                }
+              >
+                <Button
+                  size="small"
+                  type={count > 0 ? "primary" : "dashed"}
+                  ghost={count > 0}
+                  icon={<FileImageOutlined />}
+                  onClick={() => openDetailImagesModal(record)}
+                  id={`btn-detail-images-${record._id}`}
+                  style={{
+                    borderRadius: 7,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    opacity: count > 0 && !isDetailVisible ? 0.55 : 1,
+                  }}
+                >
+                  {count > 0 ? `${count} ảnh` : "Thêm ảnh"}
+                </Button>
+              </Tooltip>
+
+              {count > 0 && (
+                <Tooltip
+                  title={
+                    isDetailVisible
+                      ? "Đang hiện nút 'Chi tiết khóa' (Bấm để ẩn)"
+                      : "Đang ẩn nút 'Chi tiết khóa' (Bấm để hiện)"
+                  }
+                >
+                  <Switch
+                    size="small"
+                    checked={isDetailVisible}
+                    loading={togglingId === record._id}
+                    onChange={() => handleToggleDetailHidden(record)}
+                    checkedChildren="Hiện"
+                    unCheckedChildren="Ẩn"
+                    style={{
+                      backgroundColor: isDetailVisible ? "#34C759" : undefined,
+                    }}
+                  />
+                </Tooltip>
+              )}
+            </Space>
+          );
+        },
+      },
+      {
         title: "Lịch khai giảng",
         dataIndex: "months",
         key: "months",
@@ -525,7 +653,15 @@ export default function CampaignPage() {
         ),
       },
     ],
-    [togglingId, handleToggleHidden, handleToggleHot, openEdit, handleDelete],
+    [
+      togglingId,
+      handleToggleHidden,
+      handleToggleHot,
+      handleToggleDetailHidden,
+      openEdit,
+      openDetailImagesModal,
+      handleDelete,
+    ],
   );
 
   return (
@@ -647,7 +783,9 @@ export default function CampaignPage() {
             togglingId={togglingId}
             onToggleHidden={handleToggleHidden}
             onToggleHot={handleToggleHot}
+            onToggleDetailHidden={handleToggleDetailHidden}
             onEdit={openEdit}
+            onManageDetailImages={openDetailImagesModal}
             onDelete={handleDelete}
           />
         </>
@@ -659,6 +797,15 @@ export default function CampaignPage() {
         submitting={submitting}
         onClose={closeModal}
         onSubmit={handleSubmit}
+      />
+
+      <CampaignDetailImagesModal
+        key={detailModalTarget?._id ?? "detail-closed"}
+        open={Boolean(detailModalTarget)}
+        campaign={detailModalTarget}
+        submitting={savingDetailImages}
+        onClose={closeDetailImagesModal}
+        onSave={handleSaveDetailImages}
       />
     </>
   );

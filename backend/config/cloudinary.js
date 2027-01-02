@@ -6,6 +6,9 @@ const CLOUDINARY_UPLOAD_TIMEOUT_MS = 30000;
 const DEFAULT_TRANSFORMATION = [
   { width: 1200, crop: 'limit', quality: 'auto:good', fetch_format: 'auto' },
 ];
+const DETAIL_IMAGE_TRANSFORMATION = [
+  { width: 2200, crop: 'limit', quality: 'auto:best', fetch_format: 'auto' },
+];
 
 let isConfigured = false;
 
@@ -51,6 +54,28 @@ const uploadFileToCloudinary = async (
     resource_type: 'image',
     timeout: CLOUDINARY_UPLOAD_TIMEOUT_MS,
     transformation: DEFAULT_TRANSFORMATION,
+  });
+};
+
+/**
+ * Upload ảnh thông tin chi tiết khóa học (poster/infographic PNG, JPG) lên Cloudinary
+ * với độ phân giải cao (width tối đa 2200px, quality auto:best) để giữ nét chữ nhỏ.
+ * @param {string} filePath Đường dẫn file tạm từ multer diskStorage
+ * @param {string} folder Thư mục đích trên Cloudinary (mặc định: 'Calendar/CourseDetail')
+ * @returns {Promise<{ secure_url: string, public_id: string }>}
+ */
+const uploadDetailImageToCloudinary = async (
+  filePath,
+  folder = process.env.CLOUDINARY_COURSE_DETAIL_FOLDER || 'Calendar/CourseDetail'
+) => {
+  ensureCloudinaryConfigured();
+  assertCloudinaryCredentials();
+
+  return cloudinary.uploader.upload(filePath, {
+    folder,
+    resource_type: 'image',
+    timeout: 60000,
+    transformation: DETAIL_IMAGE_TRANSFORMATION,
   });
 };
 
@@ -159,6 +184,7 @@ const deleteFromCloudinary = async (publicId, resourceType = 'image') => {
 module.exports = {
   cloudinary,
   uploadFileToCloudinary,
+  uploadDetailImageToCloudinary,
   uploadPdfToCloudinary,
   uploadBufferToCloudinary,
   getSignedRawDownloadUrl,

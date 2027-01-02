@@ -13,6 +13,7 @@ const LoginPage = lazy(() => import('./pages/LoginPage'));
 const CustomerFeedbackPage = lazy(() => import('./pages/CustomerFeedbackPage'));
 const CustomerPolicyPage = lazy(() => import('./pages/CustomerPolicyPage'));
 const CustomerMakeupPricePage = lazy(() => import('./pages/CustomerMakeupPricePage'));
+const CustomerCourseDetailPage = lazy(() => import('./pages/CustomerCourseDetailPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const CampaignPage = lazy(() => import('./pages/CampaignPage'));
 const SessionPage = lazy(() => import('./pages/SessionPage'));
@@ -42,6 +43,8 @@ export default function App() {
             {/* ── 1. Public Routes ── */}
             <Route path="/" element={<CustomerSchedulePage />} />
             <Route path="/schedule" element={<CustomerSchedulePage />} />
+            <Route path="/course/:id/detail" element={<CustomerCourseDetailPage />} />
+            <Route path="/khoa-hoc/:id" element={<CustomerCourseDetailPage />} />
             <Route path="/makeup-pricing" element={<CustomerMakeupPricePage />} />
             <Route path="/gia-makeup" element={<CustomerMakeupPricePage />} />
             <Route path="/feedback" element={<CustomerFeedbackPage />} />

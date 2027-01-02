@@ -91,6 +91,31 @@ const courseCampaignSchema = new mongoose.Schema(
       default: '',
     },
 
+    /** Danh sách ảnh thông tin chi tiết khóa học (PNG/JPG poster syllabus) */
+    detailImages: {
+      type: [
+        {
+          url: {
+            type: String,
+            required: [true, 'Đường dẫn ảnh chi tiết là bắt buộc'],
+            trim: true,
+          },
+          publicId: {
+            type: String,
+            trim: true,
+            default: '',
+          },
+        },
+      ],
+      default: [],
+    },
+
+    /** Ẩn/hiện nút & trang Chi tiết khóa học ngoài trang khách hàng */
+    isDetailHidden: {
+      type: Boolean,
+      default: false,
+    },
+
     isArchived: {
       type: Boolean,
       default: false,

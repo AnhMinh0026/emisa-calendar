@@ -3,7 +3,11 @@
 const mongoose = require('mongoose');
 const CourseCampaign = require('../models/CourseCampaign');
 const ClassSession = require('../models/ClassSession');
-const { uploadFileToCloudinary, deleteFromCloudinary } = require('../config/cloudinary');
+const {
+  uploadFileToCloudinary,
+  uploadDetailImageToCloudinary,
+  deleteFromCloudinary,
+} = require('../config/cloudinary');
 const { cleanupTempFile } = require('../middleware/uploadMiddleware');
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -69,6 +73,28 @@ const parseOptionalNumber = (val, { min = 0, fieldName = 'Giá trị' } = {}) =>
   return { provided: true, value: num };
 };
 
+/**
+ * Chuẩn hóa danh sách ảnh chi tiết khóa học [{ url, publicId }].
+ */
+const parseDetailImages = (raw) => {
+  if (raw === undefined) return { provided: false };
+  if (raw === null) return { provided: true, value: [] };
+  if (!Array.isArray(raw)) {
+    return { provided: true, error: 'detailImages phải là một mảng danh sách ảnh.' };
+  }
+  const normalized = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const url = typeof item.url === 'string' ? item.url.trim() : '';
+    if (!url) continue;
+    normalized.push({
+      url,
+      publicId: typeof item.publicId === 'string' ? item.publicId.trim() : '',
+    });
+  }
+  return { provided: true, value: normalized };
+};
+
 // ─────────────────────────────────────────────────────────────────────────────
 // createCampaign — POST /api/campaigns
 // ─────────────────────────────────────────────────────────────────────────────
@@ -85,6 +111,8 @@ const createCampaign = async (req, res) => {
       isHot,
       thumbnailUrl,
       thumbnailPublicId,
+      detailImages,
+      isDetailHidden,
     } = req.body;
 
     if (!title || !months) {
@@ -109,6 +137,11 @@ const createCampaign = async (req, res) => {
       return res.status(400).json({ success: false, message: parsedSessions.error });
     }
 
+    const parsedDetailImages = parseDetailImages(detailImages);
+    if (parsedDetailImages.error) {
+      return res.status(400).json({ success: false, message: parsedDetailImages.error });
+    }
+
     const campaign = await CourseCampaign.create({
       title,
       description,
@@ -120,6 +153,8 @@ const createCampaign = async (req, res) => {
       isHot: isHot !== undefined ? Boolean(isHot) : false,
       thumbnailUrl: typeof thumbnailUrl === 'string' ? thumbnailUrl.trim() : '',
       thumbnailPublicId: typeof thumbnailPublicId === 'string' ? thumbnailPublicId.trim() : '',
+      detailImages: parsedDetailImages.provided ? parsedDetailImages.value : [],
+      isDetailHidden: isDetailHidden !== undefined ? Boolean(isDetailHidden) : false,
     });
 
     return res.status(201).json({
@@ -153,10 +188,18 @@ const getAllCampaigns = async (req, res) => {
       .limit(limit)
       .lean();
 
+    // Khi phía Public gọi: nếu Admin đang ẩn chi tiết khóa học thì không trả về mảng ảnh chi tiết
+    const responseData =
+      isPublic === 'true'
+        ? campaigns.map((c) =>
+            c.isDetailHidden ? { ...c, detailImages: [] } : c
+          )
+        : campaigns;
+
     return res.status(200).json({
       success: true,
-      count: campaigns.length,
-      data: campaigns,
+      count: responseData.length,
+      data: responseData,
     });
   } catch (error) {
     return handleServerError(res, 'getAllCampaigns', error);
@@ -185,6 +228,8 @@ const updateCampaign = async (req, res) => {
       isHot,
       thumbnailUrl,
       thumbnailPublicId,
+      detailImages,
+      isDetailHidden,
     } = req.body;
     const updateFields = {};
 
@@ -193,8 +238,17 @@ const updateCampaign = async (req, res) => {
     if (classSize         !== undefined) updateFields.classSize         = typeof classSize === 'string' ? classSize.trim() : '';
     if (isHidden          !== undefined) updateFields.isHidden          = Boolean(isHidden);
     if (isHot             !== undefined) updateFields.isHot             = Boolean(isHot);
+    if (isDetailHidden    !== undefined) updateFields.isDetailHidden    = Boolean(isDetailHidden);
     if (thumbnailUrl      !== undefined) updateFields.thumbnailUrl      = typeof thumbnailUrl === 'string' ? thumbnailUrl.trim() : '';
     if (thumbnailPublicId !== undefined) updateFields.thumbnailPublicId = typeof thumbnailPublicId === 'string' ? thumbnailPublicId.trim() : '';
+
+    const parsedDetailImages = parseDetailImages(detailImages);
+    if (parsedDetailImages.error) {
+      return res.status(400).json({ success: false, message: parsedDetailImages.error });
+    }
+    if (parsedDetailImages.provided) {
+      updateFields.detailImages = parsedDetailImages.value;
+    }
 
     const parsedPrice = parseOptionalNumber(price, { min: 0, fieldName: 'Giá khóa học' });
     if (parsedPrice.error) {
@@ -264,6 +318,20 @@ const updateCampaign = async (req, res) => {
       }
     }
 
+    // Nếu thay đổi hoặc xóa ảnh chi tiết khóa học, dọn các ảnh đã bị gỡ khỏi Cloudinary
+    if (parsedDetailImages.provided && Array.isArray(current.detailImages)) {
+      const nextPublicIds = new Set(
+        parsedDetailImages.value.map((img) => img.publicId).filter(Boolean)
+      );
+      current.detailImages.forEach((oldImg) => {
+        if (oldImg?.publicId && !nextPublicIds.has(oldImg.publicId)) {
+          deleteFromCloudinary(oldImg.publicId).catch((err) => {
+            console.warn('[updateCampaign] deleteFromCloudinary detail image error:', err.message);
+          });
+        }
+      });
+    }
+
     const updated = await CourseCampaign.findByIdAndUpdate(
       id,
       { $set: updateFields },
@@ -321,6 +389,16 @@ const deleteCampaign = async (req, res) => {
       });
     }
 
+    if (Array.isArray(deleted.detailImages) && deleted.detailImages.length > 0) {
+      deleted.detailImages.forEach((img) => {
+        if (img?.publicId) {
+          deleteFromCloudinary(img.publicId).catch((err) => {
+            console.warn('[deleteCampaign] deleteFromCloudinary detail image error:', err.message);
+          });
+        }
+      });
+    }
+
     return res.status(200).json({
       success: true,
       message: `Đã xóa khóa học "${deleted.title}" thành công.`,
@@ -365,10 +443,54 @@ const uploadCampaignThumbnail = async (req, res) => {
   }
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// uploadCampaignDetailImage — POST /api/campaigns/upload-detail-image
+// Upload ảnh thông tin chi tiết khóa học (PNG, JPG) chất lượng cao lên Cloudinary
+// ─────────────────────────────────────────────────────────────────────────────
+const uploadCampaignDetailImage = async (req, res) => {
+  const tempFilePath = req.file?.path;
+  try {
+    if (!tempFilePath) {
+      return res.status(400).json({
+        success: false,
+        message: 'Vui lòng chọn một file ảnh PNG hoặc JPG để tải lên.',
+      });
+    }
+
+    const allowedMimes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+    if (req.file?.mimetype && !allowedMimes.includes(req.file.mimetype.toLowerCase())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Chỉ chấp nhận ảnh định dạng PNG, JPG hoặc WEBP.',
+      });
+    }
+
+    const result = await uploadDetailImageToCloudinary(tempFilePath);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Tải ảnh chi tiết khóa học lên thành công.',
+      data: {
+        url: result.secure_url,
+        publicId: result.public_id,
+      },
+    });
+  } catch (error) {
+    console.error('[uploadCampaignDetailImage] Error:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Không thể tải ảnh lên Cloudinary. Vui lòng kiểm tra cấu hình.',
+    });
+  } finally {
+    await cleanupTempFile(tempFilePath);
+  }
+};
+
 module.exports = {
   createCampaign,
   getAllCampaigns,
   updateCampaign,
   deleteCampaign,
   uploadCampaignThumbnail,
+  uploadCampaignDetailImage,
 };

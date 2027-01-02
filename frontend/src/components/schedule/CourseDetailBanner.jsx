@@ -12,6 +12,9 @@ import { fmtMoney } from "../../utils/formatters";
 const CourseDetailBanner = memo(function CourseDetailBanner({
   campaign,
   onBackToCourses,
+  eyebrowText = "LỊCH KHAI GIẢNG • EMISA",
+  backLabel = "Quay lại",
+  showMetaPills = true,
 }) {
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.sm;
@@ -80,7 +83,7 @@ const CourseDetailBanner = memo(function CourseDetailBanner({
               className="user-back-btn-icon"
               style={{ fontSize: 12, transition: "transform 0.24s ease" }}
             />
-            <span>Quay lại</span>
+            <span>{backLabel}</span>
           </button>
         </div>
 
@@ -126,7 +129,7 @@ const CourseDetailBanner = memo(function CourseDetailBanner({
                 color: "rgba(223, 229, 235, 0.8)",
               }}
             >
-              LỊCH KHAI GIẢNG • EMISA
+              {eyebrowText}
             </span>
           </div>
 
@@ -162,7 +165,7 @@ const CourseDetailBanner = memo(function CourseDetailBanner({
           )}
 
           {/* Thông số tóm tắt dạng kính mờ thanh lịch */}
-          {metaPills.length > 0 && (
+          {showMetaPills && metaPills.length > 0 && (
             <div
               className="user-reveal user-reveal-delay-4"
               style={{

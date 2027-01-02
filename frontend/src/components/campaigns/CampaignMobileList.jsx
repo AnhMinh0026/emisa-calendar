@@ -1,5 +1,5 @@
 import { memo, useState } from 'react';
-import { App, Card, Empty, Button, Dropdown, Pagination, Flex } from 'antd';
+import { App, Card, Empty, Button, Dropdown, Pagination, Flex, Switch } from 'antd';
 import {
   EditOutlined,
   DeleteOutlined,
@@ -7,6 +7,7 @@ import {
   EyeOutlined,
   EyeInvisibleOutlined,
   FireFilled,
+  FileImageOutlined,
 } from '@ant-design/icons';
 import { T } from '../../constants';
 import { fmtMoney } from '../../utils/formatters';
@@ -64,10 +65,16 @@ const CampaignMobileCard = memo(function CampaignMobileCard({
   togglingId,
   onToggleHidden,
   onToggleHot,
+  onToggleDetailHidden,
   onEdit,
+  onManageDetailImages,
   onDelete,
 }) {
   const { modal } = App.useApp();
+  const detailCount = Array.isArray(record.detailImages)
+    ? record.detailImages.length
+    : 0;
+  const isDetailVisible = !record.isDetailHidden;
 
   const actionItems = [
     {
@@ -97,6 +104,16 @@ const CampaignMobileCard = memo(function CampaignMobileCard({
         </span>
       ),
       onClick: () => onToggleHidden(record),
+    },
+    {
+      key: 'detail-images',
+      icon: <FileImageOutlined style={{ color: '#1E4DB7' }} />,
+      label: (
+        <span>
+          Ảnh chi tiết khóa ({detailCount})
+        </span>
+      ),
+      onClick: () => onManageDetailImages?.(record),
     },
     {
       key: 'edit',
@@ -298,6 +315,41 @@ const CampaignMobileCard = memo(function CampaignMobileCard({
         </div>
       )}
 
+      {/* Nút quản lý nhanh & công tắc Ẩn/Hiện Ảnh chi tiết khóa học trên Mobile */}
+      <Flex align="center" justify="space-between" gap={8} style={{ marginTop: 10 }}>
+        <Button
+          size="small"
+          type={detailCount > 0 ? 'primary' : 'dashed'}
+          ghost={detailCount > 0}
+          icon={<FileImageOutlined />}
+          onClick={() => onManageDetailImages?.(record)}
+          style={{
+            borderRadius: 7,
+            fontSize: 12,
+            fontWeight: 600,
+            opacity: detailCount > 0 && !isDetailVisible ? 0.6 : 1,
+          }}
+        >
+          {detailCount > 0
+            ? `${detailCount} ảnh chi tiết${!isDetailVisible ? ' (đang ẩn)' : ''}`
+            : 'Thêm ảnh chi tiết khóa'}
+        </Button>
+
+        {detailCount > 0 && (
+          <Switch
+            size="small"
+            checked={isDetailVisible}
+            loading={togglingId === record._id}
+            onChange={() => onToggleDetailHidden?.(record)}
+            checkedChildren="Hiện"
+            unCheckedChildren="Ẩn"
+            style={{
+              backgroundColor: isDetailVisible ? '#34C759' : undefined,
+            }}
+          />
+        )}
+      </Flex>
+
       {/* Các tháng học tinh gọn */}
       {renderCompactMonthsMobile(record.months)}
     </div>
@@ -314,7 +366,9 @@ export default function CampaignMobileList({
   togglingId,
   onToggleHidden,
   onToggleHot,
+  onToggleDetailHidden,
   onEdit,
+  onManageDetailImages,
   onDelete,
 }) {
   const [page, setPage] = useState(1);
@@ -349,7 +403,9 @@ export default function CampaignMobileList({
           togglingId={togglingId}
           onToggleHidden={onToggleHidden}
           onToggleHot={onToggleHot}
+          onToggleDetailHidden={onToggleDetailHidden}
           onEdit={onEdit}
+          onManageDetailImages={onManageDetailImages}
           onDelete={onDelete}
         />
       ))}
